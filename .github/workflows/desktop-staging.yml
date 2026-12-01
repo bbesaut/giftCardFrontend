@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-desktop-staging:
@@ -91,3 +91,23 @@ jobs:
             gift-card-front_staging_amd64.deb
           if-no-files-found: error
           retention-days: 14
+
+      # A rolling pre-release, overwritten on every merge: gives testers one stable link
+      # instead of hunting for a workflow run. The "|| true" tolerates the release already
+      # existing (the three OS jobs race to create it, and mobile-staging may beat them to it).
+      - name: Publish to the staging release
+        if: github.ref == 'refs/heads/develop'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "${{ matrix.target }}" in
+            windows) asset=gift-card-front-staging-windows-x64-setup.exe ;;
+            macos) asset=gift-card-front-staging-macos.dmg ;;
+            linux) asset=gift-card-front_staging_amd64.deb ;;
+          esac
+          gh release create staging --repo "${GITHUB_REPOSITORY}" \
+            --title "Staging builds" \
+            --notes "Latest build from develop, pointed at the staging backend. Assets are replaced on every merge." \
+            --prerelease --target develop || true
+          gh release upload staging "${asset}" --repo "${GITHUB_REPOSITORY}" --clobber
