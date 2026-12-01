@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Fast local gate before code leaves the machine: mirrors the first two steps of the
+# CI "Quality gate" job (format, analyze). Tests are left to CI, see CLAUDE.md.
+set -euo pipefail
+
+echo "pre-push: checking formatting..."
+fvm dart format --output=none --set-exit-if-changed .
+
+echo "pre-push: running static analysis..."
+fvm flutter analyze --fatal-infos
+
+echo "pre-push: ok"
