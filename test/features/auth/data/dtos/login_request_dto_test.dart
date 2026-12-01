@@ -13,4 +13,14 @@ void main() {
       'password': 'secret123',
     });
   });
+
+  test('fromJson reconstructs the same DTO', () {
+    final dto = LoginRequestDto.fromJson({
+      'email': 'user@example.com',
+      'password': 'secret123',
+    });
+
+    expect(dto.email, 'user@example.com');
+    expect(dto.password, 'secret123');
+  });
 }
