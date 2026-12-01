@@ -30,7 +30,8 @@ check() {
   fi
 }
 
-hdiutil attach "${dmg}" -mountpoint "${mount_point}" -nobrowse -readonly -quiet
+# No -quiet: it would also swallow hdiutil's own error message on failure.
+hdiutil attach "${dmg}" -mountpoint "${mount_point}" -nobrowse -readonly
 
 check "app bundle is present" test -d "${mount_point}/${app_name}.app"
 check "app executable is present" test -x "${mount_point}/${app_name}.app/Contents/MacOS/gift_card_front"
