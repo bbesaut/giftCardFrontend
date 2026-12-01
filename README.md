@@ -96,6 +96,10 @@ Whenever a new kind of check is added to the CI (golden tests, integration tests
 - **CD (web)**: Docker image served by nginx, built and deployed by Render on every merge to `main`, once CI passes.
 - **Release (desktop)**: `.github/workflows/release.yml` builds Windows, macOS and Linux packages when a `vX.Y.Z` tag is pushed and attaches them, with a `SHA256SUMS.txt` checksum file, to a GitHub Release. Each OS ships an installer: Windows `-setup.exe`, macOS `.dmg`, Linux `.deb` (plus a portable `.tar.gz`). Nothing is signed yet.
 
+## Staging builds
+
+For manual testing against the staging backend, without waiting for a versioned release: **[Staging builds (GitHub Release)](https://github.com/bbesaut/giftCardFrontend/releases/tag/staging)** — Android APK and Windows/macOS/Linux installers, rebuilt and replaced on every merge to `develop` (`.github/workflows/mobile-staging.yml` and `desktop-staging.yml`). Not signed: expect a Gatekeeper/SmartScreen/"unknown sources" warning on first launch.
+
 ## Releasing
 
 Versions are automated with [release-please](https://github.com/googleapis/release-please), driven by [Conventional Commits](https://www.conventionalcommits.org) (`feat:` bumps the minor, `fix:` the patch, `feat!:` or a `BREAKING CHANGE:` footer the major; `ci:`, `docs:`, `chore:` do not release).

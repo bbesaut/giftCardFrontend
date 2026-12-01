@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android-staging:
@@ -48,10 +48,27 @@ jobs:
       - name: Build APK (staging)
         run: flutter build apk --release --dart-define=API_BASE_URL="${API_BASE_URL}"
 
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk gift-card-front-staging-android.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-staging-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: gift-card-front-staging-android.apk
           if-no-files-found: error
           retention-days: 14
+
+      # A rolling pre-release, overwritten on every merge: gives testers one stable link
+      # instead of hunting for a workflow run. The "|| true" tolerates the release already
+      # existing (e.g. the desktop-staging workflow created it first for the same push).
+      - name: Publish to the staging release
+        if: github.ref == 'refs/heads/develop'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create staging --repo "${GITHUB_REPOSITORY}" \
+            --title "Staging builds" \
+            --notes "Latest build from develop, pointed at the staging backend. Assets are replaced on every merge." \
+            --prerelease --target develop || true
+          gh release upload staging gift-card-front-staging-android.apk --repo "${GITHUB_REPOSITORY}" --clobber
