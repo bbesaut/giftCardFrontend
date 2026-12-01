@@ -1,0 +1,115 @@
+name: Desktop staging
+
+# Builds desktop installers pointed at the staging backend after every merge to develop, so
+# testers always have a downloadable build without waiting for a release.
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch: {}
+
+concurrency:
+  group: desktop-staging-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-desktop-staging:
+    name: Build desktop (${{ matrix.target }}, staging)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      # One OS failing must not hide the result of the others.
+      fail-fast: false
+      matrix:
+        include:
+          - target: windows
+            os: windows-latest
+          - target: macos
+            os: macos-latest
+          - target: linux
+            os: ubuntu-latest
+    env:
+      API_BASE_URL: ${{ vars.API_BASE_URL_STAGING }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Require API_BASE_URL_STAGING
+        shell: bash
+        run: |
+          if [ -z "${API_BASE_URL}" ]; then
+            echo "::error::Repository variable API_BASE_URL_STAGING is not set"
+            exit 1
+          fi
+
+      # Flutter's Linux desktop toolchain and GTK headers are not preinstalled on the runner.
+      - name: Install Linux build dependencies
+        if: matrix.target == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+
+      # Flutter version comes from pubspec.yaml (environment.flutter), the single source of truth.
+      - name: Set up Flutter
+        uses: ./.github/actions/setup-flutter
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # *.freezed.dart / *.g.dart are generated, not committed (see CLAUDE.md).
+      - name: Generate code
+        run: dart run build_runner build
+
+      - name: Build ${{ matrix.target }} (staging)
+        shell: bash
+        run: flutter build ${{ matrix.target }} --release --dart-define=API_BASE_URL="${API_BASE_URL}"
+
+      # "0.0.0-staging" rather than the bare word "staging": dpkg-deb requires the Version
+      # field in DEBIAN/control to start with a digit (see installer/linux/build-deb.sh).
+      # Signed with whatever is on the runner by default (nothing on Windows/Linux, ad-hoc on
+      # macOS): fine to sideload for testing, not for a store listing.
+      - name: Package (windows)
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: ./installer/windows/build-installer.ps1 -Version 0.0.0-staging
+
+      - name: Package (macos)
+        if: matrix.target == 'macos'
+        run: ./installer/macos/build-dmg.sh 0.0.0-staging
+
+      - name: Package (linux)
+        if: matrix.target == 'linux'
+        run: ./installer/linux/build-deb.sh 0.0.0-staging
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-staging-${{ matrix.target }}
+          path: |
+            gift-card-front-0.0.0-staging-windows-x64-setup.exe
+            gift-card-front-0.0.0-staging-macos.dmg
+            gift-card-front_0.0.0-staging_amd64.deb
+          if-no-files-found: error
+          retention-days: 14
+
+      # A rolling pre-release, overwritten on every merge: gives testers one stable link
+      # instead of hunting for a workflow run. The "|| true" tolerates the release already
+      # existing (the three OS jobs race to create it, and mobile-staging may beat them to it).
+      - name: Publish to the staging release
+        if: github.ref == 'refs/heads/develop'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "${{ matrix.target }}" in
+            windows) asset=gift-card-front-0.0.0-staging-windows-x64-setup.exe ;;
+            macos) asset=gift-card-front-0.0.0-staging-macos.dmg ;;
+            linux) asset=gift-card-front_0.0.0-staging_amd64.deb ;;
+          esac
+          gh release create staging --repo "${GITHUB_REPOSITORY}" \
+            --title "Staging builds" \
+            --notes "Latest build from develop, pointed at the staging backend. Assets are replaced on every merge." \
+            --prerelease --target develop || true
+          gh release upload staging "${asset}" --repo "${GITHUB_REPOSITORY}" --clobber

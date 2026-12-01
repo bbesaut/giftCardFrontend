@@ -1,0 +1,74 @@
+name: Mobile staging
+
+# Builds an Android APK pointed at the staging backend after every merge to develop, so testers
+# always have a sideloadable build without needing a store listing.
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch: {}
+
+concurrency:
+  group: mobile-staging-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-staging:
+    name: Build Android APK (staging)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      API_BASE_URL: ${{ vars.API_BASE_URL_STAGING }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Require API_BASE_URL_STAGING
+        run: |
+          if [ -z "${API_BASE_URL}" ]; then
+            echo "::error::Repository variable API_BASE_URL_STAGING is not set"
+            exit 1
+          fi
+
+      # Flutter version comes from pubspec.yaml (environment.flutter), the single source of truth.
+      - name: Set up Flutter
+        uses: ./.github/actions/setup-flutter
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # *.freezed.dart / *.g.dart are generated, not committed (see CLAUDE.md).
+      - name: Generate code
+        run: dart run build_runner build
+
+      # Signed with the debug key (android/app/build.gradle.kts default): fine to sideload for
+      # testing, not for a store listing. Proper release signing comes with the store pipeline.
+      - name: Build APK (staging)
+        run: flutter build apk --release --dart-define=API_BASE_URL="${API_BASE_URL}"
+
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk gift-card-front-staging-android.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-staging-apk
+          path: gift-card-front-staging-android.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      # A rolling pre-release, overwritten on every merge: gives testers one stable link
+      # instead of hunting for a workflow run. The "|| true" tolerates the release already
+      # existing (e.g. the desktop-staging workflow created it first for the same push).
+      - name: Publish to the staging release
+        if: github.ref == 'refs/heads/develop'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create staging --repo "${GITHUB_REPOSITORY}" \
+            --title "Staging builds" \
+            --notes "Latest build from develop, pointed at the staging backend. Assets are replaced on every merge." \
+            --prerelease --target develop || true
+          gh release upload staging gift-card-front-staging-android.apk --repo "${GITHUB_REPOSITORY}" --clobber

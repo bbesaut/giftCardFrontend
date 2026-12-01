@@ -1,8 +1,10 @@
 name: CI
 
 on:
+  # Every change is checked on its pull request, against develop or main.
   pull_request:
     branches: [develop, main]
+  # After a merge, develop and main are re-checked: the checks run again on the merged code.
   push:
     branches: [develop, main]
 
@@ -25,14 +27,14 @@ jobs:
 
       # Flutter version comes from pubspec.yaml (environment.flutter), the single source of truth.
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: pubspec.yaml
-          channel: stable
-          cache: true
+        uses: ./.github/actions/setup-flutter
 
       - name: Install dependencies
         run: flutter pub get
+
+      # *.freezed.dart / *.g.dart are generated, not committed (see CLAUDE.md).
+      - name: Generate code
+        run: dart run build_runner build
 
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed .
@@ -59,6 +61,38 @@ jobs:
           name: web-build
           path: build/web
           retention-days: 7
+
+  sast:
+    name: SAST (SonarQube Cloud)
+    # Needs the coverage report produced by the quality gate.
+    needs: quality-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Sonar needs the full history to attribute issues to new code.
+          fetch-depth: 0
+
+      - name: Download coverage report
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage
+          path: coverage
+
+      # Project settings live in sonar-project.properties. The scan fails the job when the
+      # SonarQube quality gate fails.
+      - name: Scan
+        uses: SonarSource/sonarqube-scan-action@v8.3.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      - name: Check quality gate
+        uses: SonarSource/sonarqube-quality-gate-action@v1.2.0
+        timeout-minutes: 5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   docker-image:
     name: Docker image
@@ -110,15 +144,77 @@ jobs:
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: pubspec.yaml
-          channel: stable
-          cache: true
+        uses: ./.github/actions/setup-flutter
 
       - name: Install dependencies
         run: flutter pub get
 
-      # Build only: proves the app compiles for this OS. Packaging and signing come with the release workflow.
+      # *.freezed.dart / *.g.dart are generated, not committed (see CLAUDE.md).
+      - name: Generate code
+        run: dart run build_runner build
+
       - name: Build ${{ matrix.target }}
         run: flutter build ${{ matrix.target }} --release
+
+      # Proves the installer still builds. The throwaway version is never published (see release.yml).
+      - name: Build installer (windows)
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: ./installer/windows/build-installer.ps1 -Version 0.0.0-ci
+
+      - name: Smoke test installer (windows)
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: ./installer/windows/test-installer.ps1 -Version 0.0.0-ci
+
+      - name: Build disk image (macos)
+        if: matrix.target == 'macos'
+        run: ./installer/macos/build-dmg.sh 0.0.0-ci
+
+      - name: Smoke test disk image (macos)
+        if: matrix.target == 'macos'
+        run: ./installer/macos/test-dmg.sh 0.0.0-ci
+
+      - name: Build package (linux)
+        if: matrix.target == 'linux'
+        run: ./installer/linux/build-deb.sh 0.0.0-ci
+
+      - name: Smoke test package (linux)
+        if: matrix.target == 'linux'
+        run: ./installer/linux/test-deb.sh 0.0.0-ci
+
+  android-build:
+    name: Android build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: ./.github/actions/setup-flutter
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # *.freezed.dart / *.g.dart are generated, not committed (see CLAUDE.md).
+      - name: Generate code
+        run: dart run build_runner build
+
+      # Signed with the debug keys for now (see android/app/build.gradle.kts): installable for
+      # manual testing, not for the Play Store. Real signing comes later.
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 7

@@ -4,6 +4,16 @@ Flutter front-end (web, desktop and mobile from one codebase) for the Gift Card 
 
 Project conventions and architecture rules live in [CLAUDE.md](CLAUDE.md).
 
+## Downloads
+
+Testable Android and desktop builds, no local build required:
+
+| | Production | Staging |
+|---|---|---|
+| Android (`.apk`), Windows (`-setup.exe`), macOS (`.dmg`), Linux (`.deb`) | **[GitHub Releases](https://github.com/bbesaut/giftCardFrontend/releases)** — latest `vX.Y.Z` tag | **[Staging builds](https://github.com/bbesaut/giftCardFrontend/releases/tag/staging)** — rebuilt and replaced on every merge to `develop` |
+
+Nothing is signed yet: expect a Gatekeeper (macOS), SmartScreen (Windows) or "unknown sources" (Android) warning on first launch. Web needs no download — open it directly in the browser (production is deployed on Render).
+
 ## Prerequisites
 
 - [FVM](https://fvm.app) (Flutter Version Management). The Flutter version is pinned in `.fvmrc` and `pubspec.yaml` (`environment.flutter`); update both together.
@@ -60,6 +70,8 @@ docker build --build-arg API_BASE_URL=https://api.example.invalid -t gift-card-f
 docker run --rm -e PORT=8080 -p 8080:8080 gift-card-front:local                                # 7. Serve it, then open http://localhost:8080 (health: /healthz)
 ```
 
+A `SAST` job sends the code and the coverage report to [SonarQube Cloud](https://sonarcloud.io) (bugs, vulnerabilities, code smells, secrets) and fails when its quality gate fails. It runs only in CI (it needs the `SONAR_TOKEN` secret). Results: the project page on SonarQube Cloud, and the quality gate comment on each pull request.
+
 A third CI job, `Desktop build`, compiles the app on each desktop OS (one runner per OS, because Flutter cannot cross-compile desktop targets). Locally, only your own OS can be built:
 
 ```bash
@@ -68,13 +80,32 @@ fvm flutter build macos --release    #    On macOS (needs Xcode)
 fvm flutter build linux --release    #    On Linux (needs clang, cmake, ninja, pkg-config, libgtk-3-dev)
 ```
 
+On Windows, the same job then builds the installer with [Inno Setup](https://jrsoftware.org/isinfo.php) and smoke tests it (silent install, checks, silent uninstall). Install Inno Setup once (`winget install --id JRSoftware.InnoSetup -e`), then:
+
+```powershell
+./installer/windows/build-installer.ps1 -Version 0.0.0-local  # 9. Writes gift-card-front-0.0.0-local-windows-x64-setup.exe at the repo root
+./installer/windows/test-installer.ps1 -Version 0.0.0-local   # 10. Installs for the current user in a temp folder, checks, uninstalls
+```
+
+The installer script is `installer/windows/setup.iss`. Its `AppId` identifies the app to Windows across versions: never change it.
+
+macOS and Linux follow the same build-then-test pattern, on their own OS (run after the matching `flutter build`):
+
+```bash
+./installer/macos/build-dmg.sh 0.0.0-local   # 11. macOS: gift-card-front-0.0.0-local-macos.dmg (app + shortcut to /Applications)
+./installer/macos/test-dmg.sh 0.0.0-local    #     mounts the image, checks its content
+./installer/linux/build-deb.sh 0.0.0-local   # 12. Linux: gift-card-front_0.0.0-local_amd64.deb (needs dpkg-deb)
+./installer/linux/test-deb.sh 0.0.0-local    #     really installs it with apt, checks, removes it: run in a throwaway VM or container
+```
+
 Whenever a new kind of check is added to the CI (golden tests, integration tests, coverage threshold...), it is added to this list in the same pull request, in the same position.
 
 ## CI/CD
 
-- **CI**: GitHub Actions, `.github/workflows/ci.yml`. Runs on every pull request and every push to `develop` and `main`.
+- **CI**: GitHub Actions, `.github/workflows/ci.yml`. Runs on every pull request and every push to `develop` and `main`: quality gate, SAST, Docker image and desktop builds.
 - **CD (web)**: Docker image served by nginx, built and deployed by Render on every merge to `main`, once CI passes.
-- **Release (desktop)**: `.github/workflows/release.yml` builds Windows, macOS and Linux packages when a `vX.Y.Z` tag is pushed and attaches them to a GitHub Release. Packages are unsigned for now.
+- **Release (desktop & Android)**: `.github/workflows/release.yml` builds Windows, macOS, Linux and Android packages when a `vX.Y.Z` tag is pushed and attaches them, with a `SHA256SUMS.txt` checksum file, to a GitHub Release. Each OS ships an installer: Windows `-setup.exe`, macOS `.dmg`, Linux `.deb` (plus a portable `.tar.gz`), Android `.apk`. Nothing is signed yet.
+- **Staging builds (mobile & desktop)**: `.github/workflows/mobile-staging.yml` and `desktop-staging.yml` build an Android APK and Windows/macOS/Linux installers pointed at the staging backend on every merge to `develop`, and publish them to the same rolling `staging` release (see Downloads above).
 
 ## Releasing
 

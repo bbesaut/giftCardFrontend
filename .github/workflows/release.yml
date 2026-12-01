@@ -57,6 +57,8 @@ jobs:
             os: macos-latest
           - target: linux
             os: ubuntu-latest
+          - target: android
+            os: ubuntu-latest
     env:
       VERSION: ${{ needs.verify.outputs.version }}
       # Production backend URL, set in Settings > Secrets and variables > Actions > Variables.
@@ -80,46 +82,80 @@ jobs:
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: ./.github/actions/setup-flutter
+
+      - name: Set up Java
+        if: matrix.target == 'android'
+        uses: actions/setup-java@v4
         with:
-          flutter-version-file: pubspec.yaml
-          channel: stable
-          cache: true
+          distribution: temurin
+          java-version: '17'
 
       - name: Install dependencies
         run: flutter pub get
 
+      # *.freezed.dart / *.g.dart are generated, not committed (see CLAUDE.md).
+      - name: Generate code
+        run: dart run build_runner build
+
       - name: Build ${{ matrix.target }}
+        if: matrix.target != 'android'
         shell: bash
         run: flutter build ${{ matrix.target }} --release --dart-define=API_BASE_URL="${API_BASE_URL}"
 
-      # Unsigned archives for now. Real installers and code signing are separate, later steps.
+      # Signed with the debug keys for now (see android/app/build.gradle.kts): installable for
+      # manual testing, not for the Play Store. Real signing comes later.
+      - name: Build android
+        if: matrix.target == 'android'
+        run: flutter build apk --release --dart-define=API_BASE_URL="${API_BASE_URL}"
+
+      # Unsigned packages for now. Code signing is a separate, later step.
+      # The same script runs in CI on every pull request, so a broken installer is caught before a release.
       - name: Package (windows)
         if: matrix.target == 'windows'
         shell: pwsh
-        run: |
-          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath "gift-card-front-$env:VERSION-windows-x64.zip"
+        run: ./installer/windows/build-installer.ps1 -Version $env:VERSION
+
+      - name: Smoke test installer (windows)
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: ./installer/windows/test-installer.ps1 -Version $env:VERSION
 
       - name: Package (macos)
         if: matrix.target == 'macos'
-        run: |
-          hdiutil create -volname "Gift Card" \
-            -srcfolder build/macos/Build/Products/Release/gift_card_front.app \
-            -ov -format UDZO "gift-card-front-${VERSION}-macos.dmg"
+        run: ./installer/macos/build-dmg.sh "${VERSION}"
+
+      - name: Smoke test disk image (macos)
+        if: matrix.target == 'macos'
+        run: ./installer/macos/test-dmg.sh "${VERSION}"
 
       - name: Package (linux)
         if: matrix.target == 'linux'
-        run: |
-          tar -czf "gift-card-front-${VERSION}-linux-x64.tar.gz" -C build/linux/x64/release/bundle .
+        run: ./installer/linux/build-deb.sh "${VERSION}"
+
+      - name: Smoke test package (linux)
+        if: matrix.target == 'linux'
+        run: ./installer/linux/test-deb.sh "${VERSION}"
+
+      # Portable archive for distributions that do not use .deb packages.
+      - name: Package archive (linux)
+        if: matrix.target == 'linux'
+        run: tar -czf "gift-card-front-${VERSION}-linux-x64.tar.gz" -C build/linux/x64/release/bundle .
+
+      - name: Package (android)
+        if: matrix.target == 'android'
+        run: cp build/app/outputs/flutter-apk/app-release.apk "gift-card-front-${VERSION}-android.apk"
 
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
           name: package-${{ matrix.target }}
           path: |
-            gift-card-front-*.zip
+            gift-card-front-*-setup.exe
             gift-card-front-*.dmg
+            gift-card-front_*_amd64.deb
             gift-card-front-*.tar.gz
+            gift-card-front-*.apk
           if-no-files-found: error
           retention-days: 7
 
@@ -137,6 +173,11 @@ jobs:
           path: dist
           pattern: package-*
           merge-multiple: true
+
+      # Lets users verify a download: `sha256sum -c SHA256SUMS.txt` next to the downloaded files.
+      - name: Write checksums
+        working-directory: dist
+        run: sha256sum gift-card-front* > SHA256SUMS.txt
 
       # release-please normally creates the GitHub Release (with the changelog) when it creates the tag:
       # then we only attach the packages. For a tag pushed by hand, create the release ourselves.
