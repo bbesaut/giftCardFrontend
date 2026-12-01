@@ -4,6 +4,16 @@ Flutter front-end (web, desktop and mobile from one codebase) for the Gift Card 
 
 Project conventions and architecture rules live in [CLAUDE.md](CLAUDE.md).
 
+## Downloads
+
+Testable Android and desktop builds, no local build required:
+
+| | Production | Staging |
+|---|---|---|
+| Android (`.apk`), Windows (`-setup.exe`), macOS (`.dmg`), Linux (`.deb`) | **[GitHub Releases](https://github.com/bbesaut/giftCardFrontend/releases)** — latest `vX.Y.Z` tag | **[Staging builds](https://github.com/bbesaut/giftCardFrontend/releases/tag/staging)** — rebuilt and replaced on every merge to `develop` |
+
+Nothing is signed yet: expect a Gatekeeper (macOS), SmartScreen (Windows) or "unknown sources" (Android) warning on first launch. Web needs no download — open it directly in the browser (production is deployed on Render).
+
 ## Prerequisites
 
 - [FVM](https://fvm.app) (Flutter Version Management). The Flutter version is pinned in `.fvmrc` and `pubspec.yaml` (`environment.flutter`); update both together.
@@ -94,11 +104,8 @@ Whenever a new kind of check is added to the CI (golden tests, integration tests
 
 - **CI**: GitHub Actions, `.github/workflows/ci.yml`. Runs on every pull request and every push to `develop` and `main`: quality gate, SAST, Docker image and desktop builds.
 - **CD (web)**: Docker image served by nginx, built and deployed by Render on every merge to `main`, once CI passes.
-- **Release (desktop)**: `.github/workflows/release.yml` builds Windows, macOS and Linux packages when a `vX.Y.Z` tag is pushed and attaches them, with a `SHA256SUMS.txt` checksum file, to a GitHub Release. Each OS ships an installer: Windows `-setup.exe`, macOS `.dmg`, Linux `.deb` (plus a portable `.tar.gz`). Nothing is signed yet.
-
-## Staging builds
-
-For manual testing against the staging backend, without waiting for a versioned release: **[Staging builds (GitHub Release)](https://github.com/bbesaut/giftCardFrontend/releases/tag/staging)** — Android APK and Windows/macOS/Linux installers, rebuilt and replaced on every merge to `develop` (`.github/workflows/mobile-staging.yml` and `desktop-staging.yml`). Not signed: expect a Gatekeeper/SmartScreen/"unknown sources" warning on first launch.
+- **Release (desktop & Android)**: `.github/workflows/release.yml` builds Windows, macOS, Linux and Android packages when a `vX.Y.Z` tag is pushed and attaches them, with a `SHA256SUMS.txt` checksum file, to a GitHub Release. Each OS ships an installer: Windows `-setup.exe`, macOS `.dmg`, Linux `.deb` (plus a portable `.tar.gz`), Android `.apk`. Nothing is signed yet.
+- **Staging builds (mobile & desktop)**: `.github/workflows/mobile-staging.yml` and `desktop-staging.yml` build an Android APK and Windows/macOS/Linux installers pointed at the staging backend on every merge to `develop`, and publish them to the same rolling `staging` release (see Downloads above).
 
 ## Releasing
 
