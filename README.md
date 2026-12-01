@@ -22,8 +22,9 @@ Nothing is signed yet: expect a Gatekeeper (macOS), SmartScreen (Windows) or "un
 ## Setup
 
 ```bash
-fvm install          # Install the pinned Flutter version
-fvm flutter pub get  # Fetch dependencies
+fvm install                       # Install the pinned Flutter version
+fvm flutter pub get               # Fetch dependencies
+git config core.hooksPath .githooks  # Enable the pre-push hook (format + analyze, see below)
 ```
 
 ## Configuration
@@ -121,4 +122,6 @@ Never edit `version:` in `pubspec.yaml` by hand: the `# x-release-please-version
 
 ## Git workflow
 
-Gitflow: `main` (production), `develop`, `feature/*`. Both long-lived branches are protected by a ruleset: pull request required, CI must be green, no force push. Merge with a merge commit to keep the atomic commit history.
+Gitflow: `main` (production), `develop`, `feature/*`. Both long-lived branches are protected by a ruleset: pull request required, `Quality gate` and `SAST` checks must be green, no force push. Merge with a merge commit to keep the atomic commit history.
+
+A `pre-push` git hook (`.githooks/pre-push`) runs formatting and static analysis before each push, so a broken format/analyze is caught locally instead of on CI. It is local-only and bypassable (`git push --no-verify`): the real gate is the CI check on the pull request. Enable it once per clone with the command in [Setup](#setup).
