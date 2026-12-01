@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.1.0](https://github.com/bbesaut/giftCardFrontend/compare/v1.0.0...v1.1.0) (2026-12-01)
+
+
+### Features
+
+* add dependencies for the login feature ([c735035](https://github.com/bbesaut/giftCardFrontend/commit/c73503529fce5715c8cbe64f43ea82bb7e5058ea))
+* add Linux Debian package ([fac115a](https://github.com/bbesaut/giftCardFrontend/commit/fac115a6bdc146bb1552fafbf4a72b54a2b34300))
+* add login ([ad34e47](https://github.com/bbesaut/giftCardFrontend/commit/ad34e4712a8fb242e050570cb0d42b20cacf0671))
+* add macOS disk image and Linux Debian package installers ([11412e6](https://github.com/bbesaut/giftCardFrontend/commit/11412e68fd38a0d1b45fc52a28dbad2262313dab))
+* add macOS disk image installer ([b3cf76d](https://github.com/bbesaut/giftCardFrontend/commit/b3cf76dfa7df12bf1ed733b5c23cb4ad34f8b9fb))
+* add shared network and error foundations ([ac89993](https://github.com/bbesaut/giftCardFrontend/commit/ac899933402e477de1a542cab20c6433f9724768))
+* add the login feature (domain, data, presentation) ([0f17992](https://github.com/bbesaut/giftCardFrontend/commit/0f179921c40d143f9b604f8bee88a4aec7dfaa2a))
+* add Windows installer (Inno Setup) ([08555a2](https://github.com/bbesaut/giftCardFrontend/commit/08555a2411b64e8b430c86e85b8ec6d9a56f250f))
+* add Windows installer with Inno Setup ([35aca8d](https://github.com/bbesaut/giftCardFrontend/commit/35aca8d856053789112e3a6badebe4937d218293))
+* wire login as the app's entry point ([3fcd367](https://github.com/bbesaut/giftCardFrontend/commit/3fcd3674023bc041d4ddbdefb69e3ebf855a8f29))
+
+
+### Bug Fixes
+
+* exclude installer scripts and main.dart from the Sonar coverage … ([75a9287](https://github.com/bbesaut/giftCardFrontend/commit/75a9287b69079b45ae89065e887db72b16dfb780))
+* exclude installer scripts and main.dart from the Sonar coverage gate ([da8e1b5](https://github.com/bbesaut/giftCardFrontend/commit/da8e1b5774604f9db0287ce3ba57b7a284023a15))
+* grant the Android app the INTERNET permission in release builds ([bf72130](https://github.com/bbesaut/giftCardFrontend/commit/bf721305ed45adff3b660e5b194cda8c5f6632dc))
+* grant the Android app the INTERNET permission in release builds ([ba35e75](https://github.com/bbesaut/giftCardFrontend/commit/ba35e75aa4b861063eeb4f658db7204e55cca478))
+* surface the real hdiutil error in the macOS dmg smoke test ([3b1597a](https://github.com/bbesaut/giftCardFrontend/commit/3b1597adc85ac14d7f677141343b878d26235e19))
+* surface the real hdiutil error in the macOS dmg smoke test ([52fd766](https://github.com/bbesaut/giftCardFrontend/commit/52fd76664652992d31d0b3e98dcd996fc351bcfc))
+* use a valid version number for the staging .deb package ([c0642a7](https://github.com/bbesaut/giftCardFrontend/commit/c0642a7e996c9a273a36b7b1bad9b8998312dfcc))
+* use a valid version number for the staging .deb package ([15177c8](https://github.com/bbesaut/giftCardFrontend/commit/15177c806640fd3333baed53985b6ed5b866d100))
+
 ## 1.0.0 (2026-10-18)
 
 
