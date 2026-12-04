@@ -83,10 +83,8 @@ void main() {
 
     await tester.pumpWidget(_wrap(cubit));
 
-    expect(
-      find.text('owner@example.com — Finovago Demo Merchant'),
-      findsOneWidget,
-    );
+    expect(find.text('Finovago Demo Merchant'), findsOneWidget);
+    expect(find.text('owner@example.com'), findsOneWidget);
   });
 
   testWidgets('tapping the logout button calls SessionCubit.logout', (
