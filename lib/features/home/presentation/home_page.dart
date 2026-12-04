@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'widgets/current_user_summary.dart';
+import 'widgets/logout_button.dart';
+
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -8,9 +11,8 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: Text(title, style: Theme.of(context).textTheme.headlineLarge),
-      ),
+      appBar: AppBar(title: const Text(title), actions: const [LogoutButton()]),
+      body: const Center(child: CurrentUserSummary()),
     );
   }
 }

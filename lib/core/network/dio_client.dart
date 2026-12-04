@@ -16,3 +16,4 @@ Dio createDioClient() {
     ),
   );
 }
+// http code >= 400  ==> DioException with this config.

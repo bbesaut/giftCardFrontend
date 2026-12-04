@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../dtos/current_user_response_dto.dart';
 import '../dtos/login_request_dto.dart';
 import '../dtos/login_response_dto.dart';
 
@@ -20,5 +21,14 @@ class AuthApiClient {
     return LoginResponseDto.fromJson(
       response.data!,
     ); // ! = is not gonna be null
+  }
+
+  Future<CurrentUserResponseDto> getCurrentUser() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/auth/me');
+    return CurrentUserResponseDto.fromJson(response.data!);
+  }
+
+  Future<void> logout() async {
+    await _dio.post<void>('/api/v1/auth/logout');
   }
 }
