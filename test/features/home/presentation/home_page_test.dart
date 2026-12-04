@@ -12,6 +12,8 @@ import 'package:gift_card_front/features/auth/presentation/cubit/session_cubit.d
 import 'package:gift_card_front/features/auth/presentation/cubit/session_state.dart';
 import 'package:gift_card_front/features/auth/presentation/pages/login_page.dart';
 import 'package:gift_card_front/features/home/presentation/home_page.dart';
+import 'package:gift_card_front/features/home/presentation/widgets/current_user_summary.dart';
+import 'package:gift_card_front/features/home/presentation/widgets/logout_button.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockSessionCubit extends MockCubit<SessionState>
@@ -83,8 +85,34 @@ void main() {
 
     await tester.pumpWidget(_wrap(cubit));
 
+    expect(find.text('Finovago Demo Merchant'), findsOneWidget);
+    expect(find.text('owner@example.com'), findsOneWidget);
+  });
+
+  testWidgets('renders the user badge and the logout button in the app bar', (
+    tester,
+  ) async {
+    when(() => cubit.state).thenReturn(
+      const SessionState.authenticated(
+        CurrentUser(
+          userId: 42,
+          email: 'owner@example.com',
+          role: UserRole.merchant,
+          owner: true,
+          merchant: Merchant(id: 7, name: 'Finovago Demo Merchant'),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(_wrap(cubit));
+
+    final appBar = find.byType(AppBar);
     expect(
-      find.text('owner@example.com — Finovago Demo Merchant'),
+      find.descendant(of: appBar, matching: find.byType(CurrentUserSummary)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: appBar, matching: find.byType(LogoutButton)),
       findsOneWidget,
     );
   });

@@ -121,10 +121,8 @@ void main() {
 
     expect(find.byType(HomePage), findsOneWidget);
     expect(sessionStore.accessToken, 'jwt.token.value');
-    expect(
-      find.text('user@example.com — Finovago Demo Merchant'),
-      findsOneWidget,
-    );
+    expect(find.text('Finovago Demo Merchant'), findsOneWidget);
+    expect(find.text('user@example.com'), findsOneWidget);
   });
 
   testWidgets('shows the backend error message on invalid credentials', (
