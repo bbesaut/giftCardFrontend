@@ -61,4 +61,64 @@ void main() {
       );
     },
   );
+
+  test('getCurrentUser gets /api/v1/auth/me and parses the response', () async {
+    final requestOptions = RequestOptions(path: '/api/v1/auth/me');
+    when(() => dio.get<Map<String, dynamic>>('/api/v1/auth/me')).thenAnswer(
+      (_) async => Response(
+        requestOptions: requestOptions,
+        statusCode: 200,
+        data: {
+          'userId': 42,
+          'email': 'owner@example.com',
+          'role': 'MERCHANT',
+          'owner': true,
+          'merchant': {'id': 7, 'name': 'Finovago Demo Merchant'},
+        },
+      ),
+    );
+
+    final dto = await client.getCurrentUser();
+
+    expect(dto.email, 'owner@example.com');
+    expect(dto.merchant?.name, 'Finovago Demo Merchant');
+  });
+
+  test('getCurrentUser lets a DioException propagate unchanged for the repository to map', () async {
+    final requestOptions = RequestOptions(path: '/api/v1/auth/me');
+    when(() => dio.get<Map<String, dynamic>>('/api/v1/auth/me')).thenThrow(
+      DioException(
+        requestOptions: requestOptions,
+        response: Response(requestOptions: requestOptions, statusCode: 401),
+      ),
+    );
+
+    await expectLater(client.getCurrentUser(), throwsA(isA<DioException>()));
+  });
+
+  test('logout posts to /api/v1/auth/logout', () async {
+    final requestOptions = RequestOptions(path: '/api/v1/auth/logout');
+    when(() => dio.post<void>('/api/v1/auth/logout')).thenAnswer(
+      (_) async => Response(requestOptions: requestOptions, statusCode: 204),
+    );
+
+    await client.logout();
+
+    verify(() => dio.post<void>('/api/v1/auth/logout')).called(1);
+  });
+
+  test(
+    'logout lets a DioException propagate unchanged for the repository to map',
+    () async {
+      final requestOptions = RequestOptions(path: '/api/v1/auth/logout');
+      when(() => dio.post<void>('/api/v1/auth/logout')).thenThrow(
+        DioException(
+          requestOptions: requestOptions,
+          response: Response(requestOptions: requestOptions, statusCode: 401),
+        ),
+      );
+
+      await expectLater(client.logout(), throwsA(isA<DioException>()));
+    },
+  );
 }

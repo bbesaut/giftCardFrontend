@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../home/presentation/home_page.dart';
 import '../cubit/login_cubit.dart';
 import '../cubit/login_state.dart';
+import '../cubit/session_cubit.dart';
 import 'email_field.dart';
 import 'login_submit_button.dart';
 import 'password_field.dart';
@@ -52,6 +53,7 @@ class _LoginFormState extends State<LoginForm> {
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(state.message))); // handles the snackbars (SnackBar = small temporary messagebox on the screens bottom)
         } else if (state is LoginSuccess) {
+          context.read<SessionCubit>().loadCurrentUser();
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
               builder: (_) => const HomePage(),

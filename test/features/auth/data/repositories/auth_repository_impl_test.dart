@@ -3,9 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_card_front/core/error/failure.dart';
 import 'package:gift_card_front/core/network/auth_session_store.dart';
 import 'package:gift_card_front/features/auth/data/datasources/auth_api_client.dart';
+import 'package:gift_card_front/features/auth/data/dtos/current_user_response_dto.dart';
 import 'package:gift_card_front/features/auth/data/dtos/login_request_dto.dart';
 import 'package:gift_card_front/features/auth/data/dtos/login_response_dto.dart';
+import 'package:gift_card_front/features/auth/data/dtos/merchant_summary_dto.dart';
 import 'package:gift_card_front/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:gift_card_front/features/auth/domain/entities/user_role.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockAuthApiClient extends Mock implements AuthApiClient {}
@@ -64,6 +67,107 @@ void main() {
       email: 'user@example.com',
       password: 'wrong',
     );
+
+    expect(result.getLeft().toNullable(), isA<UnauthorizedFailure>());
+    expect(sessionStore.isAuthenticated, isFalse);
+  });
+
+  test(
+    'getCurrentUser maps the DTO to a CurrentUser with its merchant',
+    () async {
+      when(() => apiClient.getCurrentUser()).thenAnswer(
+        (_) async => const CurrentUserResponseDto(
+          userId: 42,
+          email: 'owner@example.com',
+          role: 'MERCHANT',
+          owner: true,
+          merchant: MerchantSummaryDto(id: 7, name: 'Finovago Demo Merchant'),
+        ),
+      );
+
+      final result = await repository.getCurrentUser();
+
+      final user = result.getRight().toNullable();
+      expect(user?.userId, 42);
+      expect(user?.email, 'owner@example.com');
+      expect(user?.role, UserRole.merchant);
+      expect(user?.owner, isTrue);
+      expect(user?.merchant?.id, 7);
+      expect(user?.merchant?.name, 'Finovago Demo Merchant');
+    },
+  );
+
+  test('getCurrentUser maps a null merchant for an admin user', () async {
+    when(() => apiClient.getCurrentUser()).thenAnswer(
+      (_) async => const CurrentUserResponseDto(
+        userId: 1,
+        email: 'admin@example.com',
+        role: 'ADMIN',
+        owner: false,
+        merchant: null,
+      ),
+    );
+
+    final result = await repository.getCurrentUser();
+
+    final user = result.getRight().toNullable();
+    expect(user?.role, UserRole.admin);
+    expect(user?.merchant, isNull);
+  });
+
+  test(
+    'getCurrentUser returns an UnknownFailure for an unrecognized role',
+    () async {
+      when(() => apiClient.getCurrentUser()).thenAnswer(
+        (_) async => const CurrentUserResponseDto(
+          userId: 1,
+          email: 'weird@example.com',
+          role: 'SUPERUSER',
+          owner: false,
+        ),
+      );
+
+      final result = await repository.getCurrentUser();
+
+      expect(result.getLeft().toNullable(), isA<UnknownFailure>());
+    },
+  );
+
+  test('getCurrentUser on a DioException returns the mapped Failure', () async {
+    final requestOptions = RequestOptions(path: '/api/v1/auth/me');
+    when(() => apiClient.getCurrentUser()).thenThrow(
+      DioException(
+        requestOptions: requestOptions,
+        response: Response(requestOptions: requestOptions, statusCode: 401),
+      ),
+    );
+
+    final result = await repository.getCurrentUser();
+
+    expect(result.getLeft().toNullable(), isA<UnauthorizedFailure>());
+  });
+
+  test('logout on success clears the session store', () async {
+    sessionStore.save('jwt.token.value');
+    when(() => apiClient.logout()).thenAnswer((_) async {});
+
+    final result = await repository.logout();
+
+    expect(result.isRight(), isTrue);
+    expect(sessionStore.isAuthenticated, isFalse);
+  });
+
+  test('logout on a DioException still clears the session store and returns the mapped Failure', () async {
+    sessionStore.save('jwt.token.value');
+    final requestOptions = RequestOptions(path: '/api/v1/auth/logout');
+    when(() => apiClient.logout()).thenThrow(
+      DioException(
+        requestOptions: requestOptions,
+        response: Response(requestOptions: requestOptions, statusCode: 401),
+      ),
+    );
+
+    final result = await repository.logout();
 
     expect(result.getLeft().toNullable(), isA<UnauthorizedFailure>());
     expect(sessionStore.isAuthenticated, isFalse);
