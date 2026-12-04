@@ -2,16 +2,22 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gift_card_front/core/di/service_locator.dart';
 import 'package:gift_card_front/features/auth/domain/entities/current_user.dart';
 import 'package:gift_card_front/features/auth/domain/entities/merchant.dart';
 import 'package:gift_card_front/features/auth/domain/entities/user_role.dart';
+import 'package:gift_card_front/features/auth/presentation/cubit/login_cubit.dart';
+import 'package:gift_card_front/features/auth/presentation/cubit/login_state.dart';
 import 'package:gift_card_front/features/auth/presentation/cubit/session_cubit.dart';
 import 'package:gift_card_front/features/auth/presentation/cubit/session_state.dart';
+import 'package:gift_card_front/features/auth/presentation/pages/login_page.dart';
 import 'package:gift_card_front/features/home/presentation/home_page.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockSessionCubit extends MockCubit<SessionState>
     implements SessionCubit {}
+
+class _MockLoginCubit extends MockCubit<LoginState> implements LoginCubit {}
 
 Widget _wrap(SessionCubit cubit) {
   return MaterialApp(
@@ -30,7 +36,16 @@ void main() {
 
   setUp(() {
     cubit = _MockSessionCubit();
+
+    // HomePage resolves a fresh LoginCubit from getIt when it navigates
+    // back to LoginPage on logout - same composition-boundary pattern as
+    // app.dart.
+    final loginCubit = _MockLoginCubit();
+    when(() => loginCubit.state).thenReturn(const LoginState.initial());
+    getIt.registerFactory<LoginCubit>(() => loginCubit);
   });
+
+  tearDown(() => getIt.reset());
 
   testWidgets('shows the app title in the app bar', (tester) async {
     when(() => cubit.state).thenReturn(const SessionState.initial());
@@ -85,4 +100,21 @@ void main() {
 
     verify(() => cubit.logout()).called(1);
   });
+
+  testWidgets(
+    'navigates back to LoginPage when the session becomes unauthenticated',
+    (tester) async {
+      whenListen(
+        cubit,
+        Stream.fromIterable([const SessionState.unauthenticated()]),
+        initialState: const SessionState.initial(),
+      );
+
+      await tester.pumpWidget(_wrap(cubit));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(find.byType(HomePage), findsNothing);
+    },
+  );
 }
