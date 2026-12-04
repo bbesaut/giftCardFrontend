@@ -6,7 +6,15 @@
       "request": "launch",
       "type": "dart",
       "deviceId": "chrome",
-      "toolArgs": ["--dart-define-from-file=config/dev.json"]
+      "toolArgs": [
+        "--dart-define-from-file=config/dev.json",
+        "--web-port",
+        "4200",
+        "--web-tls-cert-path",
+        "certs/dev-cert.pem",
+        "--web-tls-cert-key-path",
+        "certs/dev-key.pem"
+      ]
     }
   ]
 }

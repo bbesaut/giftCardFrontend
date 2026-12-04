@@ -22,8 +22,9 @@ Nothing is signed yet: expect a Gatekeeper (macOS), SmartScreen (Windows) or "un
 ## Setup
 
 ```bash
-fvm install          # Install the pinned Flutter version
-fvm flutter pub get  # Fetch dependencies
+fvm install                       # Install the pinned Flutter version
+fvm flutter pub get               # Fetch dependencies
+git config core.hooksPath .githooks  # Enable the pre-push hook (format + analyze, see below)
 ```
 
 ## Configuration
@@ -43,8 +44,10 @@ Code reads them through `AppConfig` (`lib/core/config/app_config.dart`), never w
 
 ## Run
 
+The backend's CORS allowlist only accepts the exact origin `https://localhost:4200` (see the backend's dev profile): run the web target on that port, over HTTPS, with a [mkcert](https://github.com/FiloSottile/mkcert) certificate, or every API call fails CORS. `certs/` is gitignored — generate `dev-cert.pem`/`dev-key.pem` yourself (see the backend repo's "Dev HTTPS" section) before your first run.
+
 ```bash
-fvm flutter run -d chrome --dart-define-from-file=config/dev.json
+fvm flutter run -d chrome --web-port 4200 --web-tls-cert-path certs/dev-cert.pem --web-tls-cert-key-path certs/dev-key.pem --dart-define-from-file=config/dev.json
 ```
 
 In VS Code, the launch configuration `gift_card_front (dev, chrome)` does the same.
@@ -121,4 +124,6 @@ Never edit `version:` in `pubspec.yaml` by hand: the `# x-release-please-version
 
 ## Git workflow
 
-Gitflow: `main` (production), `develop`, `feature/*`. Both long-lived branches are protected by a ruleset: pull request required, CI must be green, no force push. Merge with a merge commit to keep the atomic commit history.
+Gitflow: `main` (production), `develop`, `feature/*`. Both long-lived branches are protected by a ruleset: pull request required, `Quality gate` and `SAST` checks must be green, no force push. Merge with a merge commit to keep the atomic commit history.
+
+A `pre-push` git hook (`.githooks/pre-push`) runs formatting and static analysis before each push, so a broken format/analyze is caught locally instead of on CI. It is local-only and bypassable (`git push --no-verify`): the real gate is the CI check on the pull request. Enable it once per clone with the command in [Setup](#setup).

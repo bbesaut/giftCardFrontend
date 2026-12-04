@@ -5,19 +5,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_card_front/features/auth/domain/entities/auth_session.dart';
 import 'package:gift_card_front/features/auth/presentation/cubit/login_cubit.dart';
 import 'package:gift_card_front/features/auth/presentation/cubit/login_state.dart';
+import 'package:gift_card_front/features/auth/presentation/cubit/session_cubit.dart';
+import 'package:gift_card_front/features/auth/presentation/cubit/session_state.dart';
 import 'package:gift_card_front/features/auth/presentation/widgets/login_form.dart';
 import 'package:gift_card_front/features/home/presentation/home_page.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockLoginCubit extends MockCubit<LoginState> implements LoginCubit {}
 
-Widget _wrap(LoginCubit cubit) {
-  // creates widget with the widget we want to test (LoginForm) and inject the cubit in param
-  return MaterialApp(
-    // general env of the app
-    home: BlocProvider<LoginCubit>.value(
-      value: cubit,
-      child: const Scaffold(body: LoginForm()),
+class _MockSessionCubit extends MockCubit<SessionState>
+    implements SessionCubit {}
+
+Widget _wrap(LoginCubit loginCubit, SessionCubit sessionCubit) {
+  // creates widget with the widget we want to test (LoginForm) and inject the cubits in param
+  // SessionCubit above MaterialApp, same as app.dart: it must survive the
+  // pushReplacement navigation to HomePage, which a provider declared
+  // inside MaterialApp.home would not.
+  return BlocProvider<SessionCubit>.value(
+    value: sessionCubit,
+    child: MaterialApp(
+      // general env of the app
+      home: BlocProvider<LoginCubit>.value(
+        value: loginCubit,
+        child: const Scaffold(body: LoginForm()),
+      ),
     ),
   );
 }
@@ -25,6 +36,7 @@ Widget _wrap(LoginCubit cubit) {
 void main() {
   late _MockLoginCubit
   cubit; // late = will be initialized later before we use it
+  late _MockSessionCubit sessionCubit;
 
   setUp(() {
     // we create the mock cubit
@@ -38,6 +50,10 @@ void main() {
     ).thenAnswer(
       (_) async {},
     ); // (_) = parameter we wont use, so to resume here = do anything
+
+    sessionCubit = _MockSessionCubit();
+    when(() => sessionCubit.state).thenReturn(const SessionState.initial());
+    when(() => sessionCubit.loadCurrentUser()).thenAnswer((_) async {});
   });
 
   testWidgets('renders an email field, a password field and a submit button', (
@@ -45,7 +61,7 @@ void main() {
   ) async {
     //syntax for widget tests
     await tester.pumpWidget(
-      _wrap(cubit),
+      _wrap(cubit, sessionCubit),
     ); // Flutter prepares and shows our widget in an test env
 
     expect(
@@ -61,7 +77,7 @@ void main() {
   testWidgets(
     'shows validation errors and does not call the cubit when fields are empty',
     (tester) async {
-      await tester.pumpWidget(_wrap(cubit));
+      await tester.pumpWidget(_wrap(cubit, sessionCubit));
 
       await tester.tap(find.text('Log in'));
       await tester.pump();
@@ -80,7 +96,7 @@ void main() {
   testWidgets(
     'calls cubit.login with the entered credentials when the form is valid',
     (tester) async {
-      await tester.pumpWidget(_wrap(cubit));
+      await tester.pumpWidget(_wrap(cubit, sessionCubit));
 
       await tester.enterText(
         find.byType(TextFormField).first,
@@ -101,7 +117,7 @@ void main() {
     (tester) async {
       when(() => cubit.state).thenReturn(const LoginState.loading());
 
-      await tester.pumpWidget(_wrap(cubit));
+      await tester.pumpWidget(_wrap(cubit, sessionCubit));
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       final button = tester.widget<FilledButton>(find.byType(FilledButton));
@@ -120,7 +136,7 @@ void main() {
       initialState: const LoginState.initial(),
     );
 
-    await tester.pumpWidget(_wrap(cubit));
+    await tester.pumpWidget(_wrap(cubit, sessionCubit));
     await tester.pump();
 
     expect(find.text('Invalid email or password'), findsOneWidget);
@@ -135,10 +151,11 @@ void main() {
       initialState: const LoginState.initial(),
     );
 
-    await tester.pumpWidget(_wrap(cubit));
+    await tester.pumpWidget(_wrap(cubit, sessionCubit));
     // The page transition is animated: let it fully settle before asserting.
     await tester.pumpAndSettle();
 
     expect(find.byType(HomePage), findsOneWidget);
+    verify(() => sessionCubit.loadCurrentUser()).called(1);
   });
 }

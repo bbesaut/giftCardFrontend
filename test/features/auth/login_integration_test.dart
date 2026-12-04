@@ -9,6 +9,7 @@ import 'package:gift_card_front/core/network/dio_client.dart';
 import 'package:gift_card_front/features/auth/data/datasources/auth_api_client.dart';
 import 'package:gift_card_front/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:gift_card_front/features/auth/presentation/cubit/login_cubit.dart';
+import 'package:gift_card_front/features/auth/presentation/cubit/session_cubit.dart';
 import 'package:gift_card_front/features/auth/presentation/widgets/login_form.dart';
 import 'package:gift_card_front/features/home/presentation/home_page.dart';
 import 'package:mocktail/mocktail.dart';
@@ -24,6 +25,7 @@ void main() {
   late _MockHttpClientAdapter adapter;
   late AuthSessionStore sessionStore;
   late LoginCubit cubit;
+  late SessionCubit sessionCubit;
 
   setUpAll(() {
     // code executed one time before all tests in this file
@@ -44,11 +46,15 @@ void main() {
     cubit = LoginCubit(
       repository,
     ); // we finally create the cubit we are going to test
+    // Same repository as LoginCubit: both act on the same AuthSessionStore,
+    // exactly like service_locator.dart wires the real app.
+    sessionCubit = SessionCubit(repository);
   });
 
   tearDown(() {
     // executed after each test
     cubit.close(); // release resources, avoid memory leaks, ..
+    sessionCubit.close();
   });
 
   ResponseBody jsonResponse(Map<String, dynamic> body, int statusCode) {
@@ -62,10 +68,15 @@ void main() {
   }
 
   Widget wrap() {
-    return MaterialApp(
-      home: BlocProvider<LoginCubit>.value(
-        value: cubit,
-        child: const Scaffold(body: LoginForm()),
+    // SessionCubit above MaterialApp, same as app.dart: it must survive the
+    // pushReplacement navigation to HomePage.
+    return BlocProvider<SessionCubit>.value(
+      value: sessionCubit,
+      child: MaterialApp(
+        home: BlocProvider<LoginCubit>.value(
+          value: cubit,
+          child: const Scaffold(body: LoginForm()),
+        ),
       ),
     );
   }
@@ -73,9 +84,27 @@ void main() {
   testWidgets('logs in through the real stack and reaches HomePage', (
     tester,
   ) async {
-    when(() => adapter.fetch(any(), any(), any())).thenAnswer(
-      (_) async => jsonResponse({'accessToken': 'jwt.token.value'}, 200),
-    );
+    // Two different endpoints get hit after a successful login: POST
+    // /login, then GET /me (triggered by LoginForm on LoginSuccess) - the
+    // stub has to tell them apart instead of returning the same body for
+    // both, now that there's more than one call in the flow.
+    when(() => adapter.fetch(any(), any(), any())).thenAnswer((invocation) {
+      final options = invocation.positionalArguments[0] as RequestOptions;
+      if (options.path.endsWith('/me')) {
+        return Future.value(
+          jsonResponse({
+            'userId': 42,
+            'email': 'user@example.com',
+            'role': 'MERCHANT',
+            'owner': true,
+            'merchant': {'id': 7, 'name': 'Finovago Demo Merchant'},
+          }, 200),
+        );
+      }
+      return Future.value(
+        jsonResponse({'accessToken': 'jwt.token.value'}, 200),
+      );
+    });
 
     await tester.pumpWidget(
       wrap(),
@@ -92,6 +121,10 @@ void main() {
 
     expect(find.byType(HomePage), findsOneWidget);
     expect(sessionStore.accessToken, 'jwt.token.value');
+    expect(
+      find.text('user@example.com — Finovago Demo Merchant'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows the backend error message on invalid credentials', (

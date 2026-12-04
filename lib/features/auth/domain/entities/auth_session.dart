@@ -9,7 +9,7 @@ part 'auth_session.freezed.dart';
 @freezed // (from package freezed) will generate automaticly constructors, getters, setters, copyWith, == hascode and toString
 sealed class AuthSession with _$AuthSession {
   // "$" with freezed will generate .dart and .freezed.dart ()
-  const factory AuthSession({required String accessToken}) = _AuthSession;
+  const factory AuthSession({required String accessToken}) = _AuthSession; // factory = a type of constructor that can return another class instance (the one after the "="  <-- here _AuthSession)
 }
 
 // dart run build_runner build --delete-conflicting-outputs
