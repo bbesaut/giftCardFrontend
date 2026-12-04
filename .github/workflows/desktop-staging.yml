@@ -104,12 +104,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           case "${{ matrix.target }}" in
-            windows) asset=gift-card-front-0.0.0-staging-windows-x64-setup.exe ;;
-            macos) asset=gift-card-front-0.0.0-staging-macos.dmg ;;
-            linux) asset=gift-card-front_0.0.0-staging_amd64.deb ;;
+            windows) asset=gift-card-front-0.0.0-staging-windows-x64-setup.exe; suffix=windows-x64-setup.exe ;;
+            macos) asset=gift-card-front-0.0.0-staging-macos.dmg; suffix=macos.dmg ;;
+            linux) asset=gift-card-front_0.0.0-staging_amd64.deb; suffix=amd64.deb ;;
           esac
           gh release create staging --repo "${GITHUB_REPOSITORY}" \
             --title "Staging builds" \
             --notes "Latest build from develop, pointed at the staging backend. Assets are replaced on every merge." \
             --prerelease --target develop || true
+
+          # --clobber only replaces an asset whose filename is byte-for-byte identical, so a
+          # version string embedded in the name (like the "0.0.0-" above) leaves the previous
+          # asset orphaned forever the next time that string changes. Delete any asset for this
+          # platform by its stable OS-specific suffix instead of trusting the full name to match.
+          # GitHub Actions runs this script with `set -eo pipefail`: without the trailing
+          # "|| true", an empty grep match (the common case - nothing stale to delete) or the
+          # while loop's own EOF exit status would fail the whole step.
+          gh release view staging --repo "${GITHUB_REPOSITORY}" --json assets --jq '.assets[].name' |
+            grep -F -- "${suffix}" |
+            while read -r old; do
+              gh release delete-asset staging "${old}" --repo "${GITHUB_REPOSITORY}" --yes
+            done || true
+
           gh release upload staging "${asset}" --repo "${GITHUB_REPOSITORY}" --clobber
