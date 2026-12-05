@@ -4,6 +4,7 @@ import 'package:fpdart/fpdart.dart';
 import '../../../../core/error/failure.dart';
 import '../../../../core/network/auth_session_store.dart';
 import '../../../../core/network/dio_failure_mapper.dart';
+import '../../../../core/network/refresh_token_store.dart';
 import '../../domain/entities/auth_session.dart';
 import '../../domain/entities/current_user.dart';
 import '../../domain/entities/merchant.dart';
@@ -14,10 +15,15 @@ import '../dtos/current_user_response_dto.dart';
 import '../dtos/login_request_dto.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
-  AuthRepositoryImpl(this._apiClient, this._sessionStore);
+  AuthRepositoryImpl(
+    this._apiClient,
+    this._sessionStore,
+    this._refreshTokenStore,
+  );
 
   final AuthApiClient _apiClient;
   final AuthSessionStore _sessionStore;
+  final RefreshTokenStore _refreshTokenStore;
 
   @override
   Future<Either<Failure, AuthSession>> login({
@@ -65,11 +71,14 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       await _apiClient.logout();
       _sessionStore.clear();
+      await _refreshTokenStore.clear();
       return const Right(null);
     } on DioException catch (e) {
       // Local session is cleared even if the server call fails: a user
-      // asking to log out must never be left holding a token in memory.
+      // asking to log out must never be left holding a token locally, in
+      // memory or on disk.
       _sessionStore.clear();
+      await _refreshTokenStore.clear();
       return Left(mapDioExceptionToFailure(e));
     }
   }
