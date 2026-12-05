@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.3.0](https://github.com/bbesaut/giftCardFrontend/compare/v1.2.0...v1.3.0) (2026-12-05)
+
+
+### Features
+
+* build the home nav bar from the user badge and logout button ([d0f1973](https://github.com/bbesaut/giftCardFrontend/commit/d0f1973944c944d57899200c5a0531208b493958))
+* exchange the refresh-token cookie for a new access token ([b31fdaf](https://github.com/bbesaut/giftCardFrontend/commit/b31fdaf886ef21ea6014ecde5aadf65ca5359d0c))
+* extract AppTheme to centralize colors and app bar style ([1a167dc](https://github.com/bbesaut/giftCardFrontend/commit/1a167dc6f4498cfb200a6705fe766cfa4bcebbfe))
+* keep mobile/desktop users logged in across app restarts ([1f66654](https://github.com/bbesaut/giftCardFrontend/commit/1f666546b26eaa63bf63b0972f2336832e140023))
+* persist the refresh_token cookie securely on mobile/desktop ([7e56ff9](https://github.com/bbesaut/giftCardFrontend/commit/7e56ff9263769313af4742012606664f7cac4965))
+* restyle CurrentUserSummary as a compact app-bar badge ([848eaa2](https://github.com/bbesaut/giftCardFrontend/commit/848eaa29a66d2fb335cf7129d0c8dcd2eeccef61))
+* silently restore the session on app boot ([d09bcb5](https://github.com/bbesaut/giftCardFrontend/commit/d09bcb590275d35e41df6571f6a286f86153563d))
+* silently restore the session on page reload via the refresh-token cookie ([81e3976](https://github.com/bbesaut/giftCardFrontend/commit/81e3976fcb3efd258b52479de6af2d0da4098638))
+
+
+### Bug Fixes
+
+* install libsecret-1-dev for Linux builds in every workflow ([bf16eea](https://github.com/bbesaut/giftCardFrontend/commit/bf16eeab7b6da45cdd3b4e07b15a9a65185e5835))
+* install libsecret-1-dev for Linux builds in every workflow ([0e94f85](https://github.com/bbesaut/giftCardFrontend/commit/0e94f853f3a15faefbfafbd732d7b4b4c5aba456))
+* make pre-push hook silent on success ([fd3ea2b](https://github.com/bbesaut/giftCardFrontend/commit/fd3ea2bb026b0cbeb7346c236c60d9d88407e8f4))
+* make pre-push hook silent on success ([c89e13d](https://github.com/bbesaut/giftCardFrontend/commit/c89e13d696cde226fea5101502517e334a003b7e))
+
 ## [1.2.0](https://github.com/bbesaut/giftCardFrontend/compare/v1.1.0...v1.2.0) (2026-12-04)
 
 
