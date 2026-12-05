@@ -44,6 +44,8 @@ Code reads them through `AppConfig` (`lib/core/config/app_config.dart`), never w
 
 ## Run
 
+### Web
+
 The backend's CORS allowlist only accepts the exact origin `https://localhost:4200` (see the backend's dev profile): run the web target on that port, over HTTPS, with a [mkcert](https://github.com/FiloSottile/mkcert) certificate, or every API call fails CORS. `certs/` is gitignored — generate `dev-cert.pem`/`dev-key.pem` yourself (see the backend repo's "Dev HTTPS" section) before your first run.
 
 ```bash
@@ -51,6 +53,23 @@ fvm flutter run -d chrome --web-port 4200 --web-tls-cert-path certs/dev-cert.pem
 ```
 
 In VS Code, the launch configuration `gift_card_front (dev, chrome)` does the same.
+
+### Desktop
+
+No browser involved, so no CORS and no certificate to set up:
+
+```bash
+fvm flutter run -d windows --dart-define-from-file=config/dev.json   # or -d macos / -d linux, on the matching OS
+```
+
+On Windows, building a plugin with native code (e.g. `flutter_secure_storage`) needs Developer Mode enabled - see the "Windows gotcha" in [CLAUDE.md](CLAUDE.md).
+
+### Android
+
+```bash
+fvm flutter devices                                                   # find the emulator/device id
+fvm flutter run -d <device-id> --dart-define-from-file=config/dev.json
+```
 
 ## Quality gate
 

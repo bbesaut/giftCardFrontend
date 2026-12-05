@@ -1,12 +1,23 @@
 #!/usr/bin/env bash
 # Fast local gate before code leaves the machine: mirrors the first two steps of the
 # CI "Quality gate" job (format, analyze). Tests are left to CI, see CLAUDE.md.
-set -euo pipefail
+# Silent on success, only prints output when a check fails.
+set -uo pipefail
 
-echo "pre-push: checking formatting..."
-fvm dart format --output=none --set-exit-if-changed .
+format_output=$(fvm dart format --output=none --set-exit-if-changed . 2>&1)
+format_status=$?
+if [ "$format_status" -ne 0 ]; then
+    echo "pre-push: formatting check failed"
+    echo "$format_output"
+    exit "$format_status"
+fi
 
-echo "pre-push: running static analysis..."
-fvm flutter analyze --fatal-infos
+analyze_output=$(fvm flutter analyze --fatal-infos 2>&1)
+analyze_status=$?
+if [ "$analyze_status" -ne 0 ]; then
+    echo "pre-push: static analysis failed"
+    echo "$analyze_output"
+    exit "$analyze_status"
+fi
 
-echo "pre-push: ok"
+exit 0

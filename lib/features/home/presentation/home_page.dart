@@ -36,9 +36,14 @@ class HomePage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text(title),
-          actions: const [LogoutButton()],
+          actions: const [
+            CurrentUserSummary(),
+            SizedBox(width: 12),
+            LogoutButton(),
+            SizedBox(width: 8),
+          ],
         ),
-        body: const Center(child: CurrentUserSummary()),
+        body: const Center(child: Text('Welcome back!')),
       ),
     );
   }

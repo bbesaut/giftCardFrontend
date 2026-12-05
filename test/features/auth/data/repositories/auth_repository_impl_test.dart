@@ -7,15 +7,19 @@ import 'package:gift_card_front/features/auth/data/dtos/current_user_response_dt
 import 'package:gift_card_front/features/auth/data/dtos/login_request_dto.dart';
 import 'package:gift_card_front/features/auth/data/dtos/login_response_dto.dart';
 import 'package:gift_card_front/features/auth/data/dtos/merchant_summary_dto.dart';
+import 'package:gift_card_front/core/network/refresh_token_store.dart';
 import 'package:gift_card_front/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:gift_card_front/features/auth/domain/entities/user_role.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockAuthApiClient extends Mock implements AuthApiClient {}
 
+class _MockRefreshTokenStore extends Mock implements RefreshTokenStore {}
+
 void main() {
   late _MockAuthApiClient apiClient;
   late AuthSessionStore sessionStore;
+  late _MockRefreshTokenStore refreshTokenStore;
   late AuthRepositoryImpl repository;
 
   setUpAll(() {
@@ -30,7 +34,9 @@ void main() {
   setUp(() {
     apiClient = _MockAuthApiClient();
     sessionStore = AuthSessionStore();
-    repository = AuthRepositoryImpl(apiClient, sessionStore);
+    refreshTokenStore = _MockRefreshTokenStore();
+    when(() => refreshTokenStore.clear()).thenAnswer((_) async {});
+    repository = AuthRepositoryImpl(apiClient, sessionStore, refreshTokenStore);
   });
 
   test('on success, returns the AuthSession and saves the access token in the session store', () async {
@@ -69,6 +75,39 @@ void main() {
     );
 
     expect(result.getLeft().toNullable(), isA<UnauthorizedFailure>());
+    expect(sessionStore.isAuthenticated, isFalse);
+  });
+
+  test('refreshSession on success returns the AuthSession and saves the access token in the session store', () async {
+    when(() => apiClient.refresh()).thenAnswer(
+      (_) async => const LoginResponseDto(accessToken: 'new.jwt.token'),
+    );
+
+    final result = await repository.refreshSession();
+
+    expect(result.getRight().toNullable()?.accessToken, 'new.jwt.token');
+    expect(sessionStore.accessToken, 'new.jwt.token');
+  });
+
+  test('refreshSession on a DioException returns the mapped Failure and leaves the session store untouched', () async {
+    final requestOptions = RequestOptions(path: '/api/v1/auth/refresh');
+    when(() => apiClient.refresh()).thenThrow(
+      DioException(
+        requestOptions: requestOptions,
+        response: Response(
+          requestOptions: requestOptions,
+          statusCode: 400,
+          data: {
+            'error': 'Bad Request',
+            'message': 'Refresh token cookie is missing',
+          },
+        ),
+      ),
+    );
+
+    final result = await repository.refreshSession();
+
+    expect(result.isLeft(), isTrue);
     expect(sessionStore.isAuthenticated, isFalse);
   });
 
@@ -147,17 +186,21 @@ void main() {
     expect(result.getLeft().toNullable(), isA<UnauthorizedFailure>());
   });
 
-  test('logout on success clears the session store', () async {
-    sessionStore.save('jwt.token.value');
-    when(() => apiClient.logout()).thenAnswer((_) async {});
+  test(
+    'logout on success clears the session store and the refresh token store',
+    () async {
+      sessionStore.save('jwt.token.value');
+      when(() => apiClient.logout()).thenAnswer((_) async {});
 
-    final result = await repository.logout();
+      final result = await repository.logout();
 
-    expect(result.isRight(), isTrue);
-    expect(sessionStore.isAuthenticated, isFalse);
-  });
+      expect(result.isRight(), isTrue);
+      expect(sessionStore.isAuthenticated, isFalse);
+      verify(() => refreshTokenStore.clear()).called(1);
+    },
+  );
 
-  test('logout on a DioException still clears the session store and returns the mapped Failure', () async {
+  test('logout on a DioException still clears both stores and returns the mapped Failure', () async {
     sessionStore.save('jwt.token.value');
     final requestOptions = RequestOptions(path: '/api/v1/auth/logout');
     when(() => apiClient.logout()).thenThrow(
@@ -171,5 +214,6 @@ void main() {
 
     expect(result.getLeft().toNullable(), isA<UnauthorizedFailure>());
     expect(sessionStore.isAuthenticated, isFalse);
+    verify(() => refreshTokenStore.clear()).called(1);
   });
 }

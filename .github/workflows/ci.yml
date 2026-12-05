@@ -136,12 +136,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Flutter's Linux desktop toolchain and GTK headers are not preinstalled on the runner.
       - name: Install Linux build dependencies
         if: matrix.target == 'linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+        uses: ./.github/actions/install-linux-build-deps
 
       - name: Set up Flutter
         uses: ./.github/actions/setup-flutter

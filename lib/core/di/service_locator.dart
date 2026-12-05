@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../features/auth/data/datasources/auth_api_client.dart';
@@ -9,6 +10,8 @@ import '../../features/auth/presentation/cubit/session_cubit.dart';
 import '../network/auth_interceptor.dart';
 import '../network/auth_session_store.dart';
 import '../network/dio_client.dart';
+import '../network/refresh_cookie_interceptor.dart';
+import '../network/refresh_token_store.dart';
 
 final getIt = GetIt.instance; // getIt = centralize DI of the app
 
@@ -18,13 +21,25 @@ final getIt = GetIt.instance; // getIt = centralize DI of the app
 void configureDependencies() {
   // we declare here all the dependencies as singletons or factories
   getIt.registerLazySingleton<AuthSessionStore>(AuthSessionStore.new); // GetIt registers an AuthSessionStore when someone needs it fore the first time (when this happen, call ...)
-  getIt.registerLazySingleton<Dio>(
-    () => createDioClient()..interceptors.add(AuthInterceptor(getIt())),
-  ); // Dio built from the pure config, then given the interceptor that attaches the in-memory access token to outgoing requests.
+  // Registered on every platform (web included) so AuthRepositoryImpl can
+  // depend on it unconditionally; on web it is simply never written to
+  // (see the RefreshCookieInterceptor wiring below).
+  getIt.registerLazySingleton<RefreshTokenStore>(RefreshTokenStore.new);
+  getIt.registerLazySingleton<Dio>(() {
+    // care here, the order where interceptors are added counts. Each request from this Dio will first find AuthInterceptor.onRequest, then RefreshCookieInterceptor.onRequest, ...
+    final dio = createDioClient()..interceptors.add(AuthInterceptor(getIt()));
+    // Only non-web platforms need this: Dio's `io` adapter keeps no cookie
+    // jar at all (see CLAUDE.md), and on web the cookie is already handled
+    // by the browser (Set-Cookie is not even readable from JS there).
+    if (!kIsWeb) {
+      dio.interceptors.add(RefreshCookieInterceptor(getIt()));
+    }
+    return dio;
+  }); // Dio built from the pure config, then given the interceptors that attach the in-memory access token and (non-web) the refresh cookie to outgoing requests.
 
   getIt.registerLazySingleton<AuthApiClient>(() => AuthApiClient(getIt()));
   getIt.registerLazySingleton<AuthRepository>(
-    () => AuthRepositoryImpl(getIt(), getIt()),
+    () => AuthRepositoryImpl(getIt(), getIt(), getIt()),
   );
 
   // Factory, not singleton: a Cubit is scoped to the screen that owns it

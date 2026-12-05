@@ -28,6 +28,18 @@ class AuthApiClient {
     return CurrentUserResponseDto.fromJson(response.data!);
   }
 
+  /// Exchanges the `refresh_token` cookie for a new access token. No body to
+  /// send: the cookie is attached automatically (web: by the browser;
+  /// desktop/mobile: by `RefreshCookieInterceptor`, which re-attaches it
+  /// from encrypted storage — see CLAUDE.md). Response shape is identical to
+  /// [login]'s.
+  Future<LoginResponseDto> refresh() async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/auth/refresh',
+    );
+    return LoginResponseDto.fromJson(response.data!);
+  }
+
   Future<void> logout() async {
     await _dio.post<void>('/api/v1/auth/logout');
   }
