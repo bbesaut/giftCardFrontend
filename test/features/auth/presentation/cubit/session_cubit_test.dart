@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:gift_card_front/core/error/failure.dart';
+import 'package:gift_card_front/features/auth/domain/entities/auth_session.dart';
 import 'package:gift_card_front/features/auth/domain/entities/current_user.dart';
 import 'package:gift_card_front/features/auth/domain/entities/merchant.dart';
 import 'package:gift_card_front/features/auth/domain/entities/user_role.dart';
@@ -55,6 +56,64 @@ void main() {
       return SessionCubit(authRepository);
     },
     act: (cubit) => cubit.loadCurrentUser(),
+    expect: () => [
+      const SessionState.loading(),
+      const SessionState.unauthenticated(),
+    ],
+  );
+
+  blocTest<SessionCubit, SessionState>(
+    'restoreSession emits [loading, authenticated] when the refresh and /me calls both succeed '
+    '(the two consecutive "loading" emits — one per call — collapse into one, same state)',
+    build: () {
+      when(() => authRepository.refreshSession()).thenAnswer(
+        (_) async => const Right(AuthSession(accessToken: 'new.jwt.token')),
+      );
+      when(() => authRepository.getCurrentUser())
+          .thenAnswer((_) async => const Right(user));
+      return SessionCubit(authRepository);
+    },
+    act: (cubit) => cubit.restoreSession(),
+    expect: () => [
+      const SessionState.loading(),
+      const SessionState.authenticated(user),
+    ],
+    verify: (_) {
+      verify(() => authRepository.refreshSession()).called(1);
+      verify(() => authRepository.getCurrentUser()).called(1);
+    },
+  );
+
+  blocTest<SessionCubit, SessionState>(
+    'restoreSession emits [loading, unauthenticated] and never calls /me when there is no valid refresh cookie',
+    build: () {
+      when(() => authRepository.refreshSession()).thenAnswer(
+        (_) async =>
+            const Left(UnauthorizedFailure('Refresh token has expired')),
+      );
+      return SessionCubit(authRepository);
+    },
+    act: (cubit) => cubit.restoreSession(),
+    expect: () => [
+      const SessionState.loading(),
+      const SessionState.unauthenticated(),
+    ],
+    verify: (_) => verifyNever(() => authRepository.getCurrentUser()),
+  );
+
+  blocTest<SessionCubit, SessionState>(
+    'restoreSession emits [loading, unauthenticated] when refresh succeeds but /me fails',
+    build: () {
+      when(() => authRepository.refreshSession()).thenAnswer(
+        (_) async => const Right(AuthSession(accessToken: 'new.jwt.token')),
+      );
+      when(() => authRepository.getCurrentUser()).thenAnswer(
+        (_) async =>
+            const Left(UnauthorizedFailure('Invalid or expired token')),
+      );
+      return SessionCubit(authRepository);
+    },
+    act: (cubit) => cubit.restoreSession(),
     expect: () => [
       const SessionState.loading(),
       const SessionState.unauthenticated(),

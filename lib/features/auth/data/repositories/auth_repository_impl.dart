@@ -36,6 +36,17 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Either<Failure, AuthSession>> refreshSession() async {
+    try {
+      final response = await _apiClient.refresh();
+      _sessionStore.save(response.accessToken);
+      return Right(AuthSession(accessToken: response.accessToken));
+    } on DioException catch (e) {
+      return Left(mapDioExceptionToFailure(e));
+    }
+  }
+
+  @override
   Future<Either<Failure, CurrentUser>> getCurrentUser() async {
     try {
       final dto = await _apiClient.getCurrentUser();

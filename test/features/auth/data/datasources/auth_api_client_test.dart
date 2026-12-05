@@ -96,6 +96,41 @@ void main() {
     await expectLater(client.getCurrentUser(), throwsA(isA<DioException>()));
   });
 
+  test('refresh posts to /api/v1/auth/refresh with no body and parses the response', () async {
+    final requestOptions = RequestOptions(path: '/api/v1/auth/refresh');
+    when(() => dio.post<Map<String, dynamic>>('/api/v1/auth/refresh'))
+        .thenAnswer(
+          (_) async => Response(
+            requestOptions: requestOptions,
+            statusCode: 200,
+            data: {'accessToken': 'new.jwt.token'},
+          ),
+        );
+
+    final dto = await client.refresh();
+
+    expect(dto.accessToken, 'new.jwt.token');
+    verify(() => dio.post<Map<String, dynamic>>('/api/v1/auth/refresh'))
+        .called(1);
+  });
+
+  test(
+    'refresh lets a DioException propagate unchanged for the repository to map',
+    () async {
+      final requestOptions = RequestOptions(path: '/api/v1/auth/refresh');
+      when(
+        () => dio.post<Map<String, dynamic>>('/api/v1/auth/refresh'),
+      ).thenThrow(
+        DioException(
+          requestOptions: requestOptions,
+          response: Response(requestOptions: requestOptions, statusCode: 400),
+        ),
+      );
+
+      await expectLater(client.refresh(), throwsA(isA<DioException>()));
+    },
+  );
+
   test('logout posts to /api/v1/auth/logout', () async {
     final requestOptions = RequestOptions(path: '/api/v1/auth/logout');
     when(() => dio.post<void>('/api/v1/auth/logout')).thenAnswer(
