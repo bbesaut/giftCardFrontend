@@ -77,6 +77,14 @@ Rules:
 - Gitflow: `main` (prod), `develop`, `feature/*`, `fix/*`. Never force push to `main`. Never push to `main` without CI green.
 - Atomic commits, one concern each (tooling vs. feature vs. CI vs. docs). Messages written like a human: short, terse dashes, no filler.
 - Conventional prefixes: `feat:`, `fix:`, `ci:`, `docs:`, `test:`, `chore:`.
+- **Release flow gotcha**: step 5 of the release flow (README "Release process") - merging `main` back into `develop` after a release - is easy to forget, because nothing automated reminds you. If skipped, the *next* `develop -> main` PR shows "This branch is out-of-date with the base branch" and GitHub's one-click "Update branch" button is itself blocked by `develop`'s branch protection rules ("Repository rule violations found... changes must be made through a pull request"). Symptom to watch for: `git log --oneline origin/develop..origin/main` is non-empty (commits exist on `main`, typically the `chore(main): release X.Y.Z` commit, that never reached `develop`). Fix: open a dedicated sync PR instead of relying on the UI button -
+  ```
+  git fetch origin
+  git checkout -b chore/sync-develop-with-main origin/develop
+  git merge origin/main --no-edit
+  git push -u origin chore/sync-develop-with-main
+  ```
+  then open a PR from that branch into `develop` (title `chore: sync develop with main (vX.Y.Z release)`) and merge it. Once merged, the original `develop -> main` PR is unblocked.
 
 ## ⛔ DO NOT
 - Store tokens in `localStorage`/`sessionStorage` (web) or plain `SharedPreferences` (mobile/desktop: use secure storage)

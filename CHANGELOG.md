@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/bbesaut/giftCardFrontend/compare/v1.1.0...v1.2.0) (2026-12-04)
+
+
+### Features
+
+* track the logged-in user's session after login ([6ffdd1c](https://github.com/bbesaut/giftCardFrontend/commit/6ffdd1cd453cf3e46c0304f60dd3aaa295c6d9cf))
+
+
+### Bug Fixes
+
+* navigate back to LoginPage when logging out ([9974666](https://github.com/bbesaut/giftCardFrontend/commit/997466629393f0648ee1bb707346df31765caceb))
+
 ## [1.1.0](https://github.com/bbesaut/giftCardFrontend/compare/v1.0.0...v1.1.0) (2026-12-01)
 
 
