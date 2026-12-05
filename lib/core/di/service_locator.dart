@@ -25,7 +25,8 @@ void configureDependencies() {
   // depend on it unconditionally; on web it is simply never written to
   // (see the RefreshCookieInterceptor wiring below).
   getIt.registerLazySingleton<RefreshTokenStore>(RefreshTokenStore.new);
-  getIt.registerLazySingleton<Dio>(() { // care here, the order where interceptors are added counts. Each request from this Dio will first find AuthInterceptor.onRequest, then RefreshCookieInterceptor.onRequest, ...
+  getIt.registerLazySingleton<Dio>(() {
+    // care here, the order where interceptors are added counts. Each request from this Dio will first find AuthInterceptor.onRequest, then RefreshCookieInterceptor.onRequest, ...
     final dio = createDioClient()..interceptors.add(AuthInterceptor(getIt()));
     // Only non-web platforms need this: Dio's `io` adapter keeps no cookie
     // jar at all (see CLAUDE.md), and on web the cookie is already handled

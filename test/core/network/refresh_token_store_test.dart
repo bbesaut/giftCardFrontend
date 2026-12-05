@@ -15,9 +15,8 @@ void main() {
   });
 
   test('read returns the value stored under the "refresh_token" key', () async {
-    when(
-      () => secureStorage.read(key: 'refresh_token'),
-    ).thenAnswer((_) async => 'cookie-value');
+    when(() => secureStorage.read(key: 'refresh_token'))
+        .thenAnswer((_) async => 'cookie-value');
 
     final result = await store.read();
 
@@ -25,9 +24,8 @@ void main() {
   });
 
   test('read returns null when nothing is stored', () async {
-    when(
-      () => secureStorage.read(key: 'refresh_token'),
-    ).thenAnswer((_) async => null);
+    when(() => secureStorage.read(key: 'refresh_token'))
+        .thenAnswer((_) async => null);
 
     final result = await store.read();
 
@@ -35,9 +33,8 @@ void main() {
   });
 
   test('save writes the value under the "refresh_token" key', () async {
-    when(
-      () => secureStorage.write(key: 'refresh_token', value: 'cookie-value'),
-    ).thenAnswer((_) async {});
+    when(() => secureStorage.write(key: 'refresh_token', value: 'cookie-value'))
+        .thenAnswer((_) async {});
 
     await store.save('cookie-value');
 
@@ -47,9 +44,8 @@ void main() {
   });
 
   test('clear deletes the "refresh_token" key', () async {
-    when(
-      () => secureStorage.delete(key: 'refresh_token'),
-    ).thenAnswer((_) async {});
+    when(() => secureStorage.delete(key: 'refresh_token'))
+        .thenAnswer((_) async {});
 
     await store.clear();
 

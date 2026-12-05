@@ -9,13 +9,19 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 ///
 /// Registered on every platform (including web, where it is simply never
 /// written to: see [RefreshCookieInterceptor] in service_locator.dart).
-class RefreshTokenStore { // centralize all operations about refresh token storage
-  RefreshTokenStore([FlutterSecureStorage? storage]) // can accept an eventual FlutterSecureStorage in param
-    : _storage = storage ?? const FlutterSecureStorage(); // if no param, creates it himself
+class RefreshTokenStore {
+  // centralize all operations about refresh token storage
+  RefreshTokenStore([
+    FlutterSecureStorage? storage,
+  ]) // can accept an eventual FlutterSecureStorage in param
+  : _storage =
+           storage ??
+           const FlutterSecureStorage(); // if no param, creates it himself
 
   static const _key = 'refresh_token'; // anme of the key we are going to store
 
-  final FlutterSecureStorage _storage; // Flutter lib that stores confidential data in a secure way
+  final FlutterSecureStorage
+  _storage; // Flutter lib that stores confidential data in a secure way
 
   Future<String?> read() => _storage.read(key: _key);
 

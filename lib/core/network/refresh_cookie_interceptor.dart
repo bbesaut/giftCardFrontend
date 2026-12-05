@@ -22,7 +22,8 @@ class RefreshCookieInterceptor extends Interceptor {
   final RefreshTokenStore _store;
 
   @override
-  void onRequest( // every request that comes from the dio passes here
+  void onRequest(
+    // every request that comes from the dio passes here
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
@@ -36,7 +37,8 @@ class RefreshCookieInterceptor extends Interceptor {
   }
 
   @override
-  void onResponse( // every response that arrives passes here
+  void onResponse(
+    // every response that arrives passes here
     Response<dynamic> response,
     ResponseInterceptorHandler handler,
   ) async {
@@ -47,17 +49,21 @@ class RefreshCookieInterceptor extends Interceptor {
     // happens to also set a cookie literally named `refresh_token` would
     // silently overwrite ours.
     if (response.requestOptions.path.startsWith(_authPathPrefix)) {
-      final refreshToken = _extractCookieValue( // gives all 'set-cookie' headers to the function = set-cookie value or null
+      final refreshToken = _extractCookieValue(
+        // gives all 'set-cookie' headers to the function = set-cookie value or null
         response.headers[_setCookieHeader],
       );
       if (refreshToken != null) {
-        await _store.save(refreshToken); // if we find one, we store it in the RefreshTokenStore
+        await _store.save(
+          refreshToken,
+        ); // if we find one, we store it in the RefreshTokenStore
       }
     }
     handler.next(response);
   }
 
-  static String? _extractCookieValue(List<String>? setCookieHeaders) { // checks all 'set-cookie' headers from the response, and returns the refreshToken value or null
+  static String? _extractCookieValue(List<String>? setCookieHeaders) {
+    // checks all 'set-cookie' headers from the response, and returns the refreshToken value or null
     if (setCookieHeaders == null) {
       return null;
     }

@@ -186,16 +186,19 @@ void main() {
     expect(result.getLeft().toNullable(), isA<UnauthorizedFailure>());
   });
 
-  test('logout on success clears the session store and the refresh token store', () async {
-    sessionStore.save('jwt.token.value');
-    when(() => apiClient.logout()).thenAnswer((_) async {});
+  test(
+    'logout on success clears the session store and the refresh token store',
+    () async {
+      sessionStore.save('jwt.token.value');
+      when(() => apiClient.logout()).thenAnswer((_) async {});
 
-    final result = await repository.logout();
+      final result = await repository.logout();
 
-    expect(result.isRight(), isTrue);
-    expect(sessionStore.isAuthenticated, isFalse);
-    verify(() => refreshTokenStore.clear()).called(1);
-  });
+      expect(result.isRight(), isTrue);
+      expect(sessionStore.isAuthenticated, isFalse);
+      verify(() => refreshTokenStore.clear()).called(1);
+    },
+  );
 
   test('logout on a DioException still clears both stores and returns the mapped Failure', () async {
     sessionStore.save('jwt.token.value');

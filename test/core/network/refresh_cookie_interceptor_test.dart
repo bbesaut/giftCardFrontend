@@ -139,18 +139,25 @@ void main() {
       verifyNever(() => store.save(any()));
     });
 
-    test('does nothing when Set-Cookie does not contain refresh_token', () async {
-      final requestOptions = RequestOptions(path: '/api/v1/auth/login');
-      final response = Response<dynamic>(
-        requestOptions: requestOptions,
-        headers: Headers.fromMap({
-          'set-cookie': ['other_cookie=irrelevant'],
-        }),
-      );
+    test(
+      'does nothing when Set-Cookie does not contain refresh_token',
+      () async {
+        final requestOptions = RequestOptions(path: '/api/v1/auth/login');
+        final response = Response<dynamic>(
+          requestOptions: requestOptions,
+          headers: Headers.fromMap({
+            'set-cookie': ['other_cookie=irrelevant'],
+          }),
+        );
 
-      await _runOnResponse(interceptor, response, ResponseInterceptorHandler());
+        await _runOnResponse(
+          interceptor,
+          response,
+          ResponseInterceptorHandler(),
+        );
 
-      verifyNever(() => store.save(any()));
-    });
+        verifyNever(() => store.save(any()));
+      },
+    );
   });
 }
