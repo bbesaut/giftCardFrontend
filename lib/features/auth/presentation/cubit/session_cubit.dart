@@ -21,6 +21,22 @@ class SessionCubit extends Cubit<SessionState> {
     );
   }
 
+  /// Silently restores a session on app boot (startup, or a web page
+  /// reload), using the `refresh_token` cookie instead of asking the user to
+  /// log in again. A `Left` here just means "no valid cookie" (first visit,
+  /// expired/revoked token) — not an error to surface, so `/me` is skipped
+  /// and the session stays unauthenticated.
+  Future<void> restoreSession() async {
+    emit(const SessionState.loading());
+    final refreshResult = await _authRepository.refreshSession();
+    final restored = refreshResult.match((_) => false, (_) => true);
+    if (!restored) {
+      emit(const SessionState.unauthenticated());
+      return;
+    }
+    await loadCurrentUser();
+  }
+
   /// Revokes the session server-side and clears it locally regardless of
   /// the server call's outcome — see `AuthRepository.logout`.
   Future<void> logout() async {
