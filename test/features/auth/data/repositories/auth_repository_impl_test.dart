@@ -72,6 +72,39 @@ void main() {
     expect(sessionStore.isAuthenticated, isFalse);
   });
 
+  test('refreshSession on success returns the AuthSession and saves the access token in the session store', () async {
+    when(() => apiClient.refresh()).thenAnswer(
+      (_) async => const LoginResponseDto(accessToken: 'new.jwt.token'),
+    );
+
+    final result = await repository.refreshSession();
+
+    expect(result.getRight().toNullable()?.accessToken, 'new.jwt.token');
+    expect(sessionStore.accessToken, 'new.jwt.token');
+  });
+
+  test('refreshSession on a DioException returns the mapped Failure and leaves the session store untouched', () async {
+    final requestOptions = RequestOptions(path: '/api/v1/auth/refresh');
+    when(() => apiClient.refresh()).thenThrow(
+      DioException(
+        requestOptions: requestOptions,
+        response: Response(
+          requestOptions: requestOptions,
+          statusCode: 400,
+          data: {
+            'error': 'Bad Request',
+            'message': 'Refresh token cookie is missing',
+          },
+        ),
+      ),
+    );
+
+    final result = await repository.refreshSession();
+
+    expect(result.isLeft(), isTrue);
+    expect(sessionStore.isAuthenticated, isFalse);
+  });
+
   test(
     'getCurrentUser maps the DTO to a CurrentUser with its merchant',
     () async {
