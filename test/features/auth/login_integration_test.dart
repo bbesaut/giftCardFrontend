@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_card_front/core/network/auth_session_store.dart';
 import 'package:gift_card_front/core/network/dio_client.dart';
+import 'package:gift_card_front/core/network/refresh_token_store.dart';
 import 'package:gift_card_front/features/auth/data/datasources/auth_api_client.dart';
 import 'package:gift_card_front/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:gift_card_front/features/auth/presentation/cubit/login_cubit.dart';
@@ -42,7 +43,14 @@ void main() {
     final apiClient = AuthApiClient(
       dio,
     ); // create the apiclient (handles the http communication with backend)
-    final repository = AuthRepositoryImpl(apiClient, sessionStore);
+    // RefreshCookieInterceptor is not added to this test's Dio (only
+    // service_locator.dart does that for the real app), so this store is
+    // never actually touched here - only login is exercised in this file.
+    final repository = AuthRepositoryImpl(
+      apiClient,
+      sessionStore,
+      RefreshTokenStore(),
+    );
     cubit = LoginCubit(
       repository,
     ); // we finally create the cubit we are going to test

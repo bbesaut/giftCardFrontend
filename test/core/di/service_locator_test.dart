@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_card_front/core/di/service_locator.dart';
 import 'package:gift_card_front/core/network/auth_session_store.dart';
+import 'package:gift_card_front/core/network/refresh_token_store.dart';
 import 'package:gift_card_front/features/auth/data/datasources/auth_api_client.dart';
 import 'package:gift_card_front/features/auth/domain/repositories/auth_repository.dart';
 import 'package:gift_card_front/features/auth/presentation/cubit/login_cubit.dart';
@@ -16,6 +17,7 @@ void main() {
 
       expect(getIt<Dio>(), isA<Dio>());
       expect(getIt<AuthSessionStore>(), isA<AuthSessionStore>());
+      expect(getIt<RefreshTokenStore>(), isA<RefreshTokenStore>());
       expect(getIt<AuthApiClient>(), isA<AuthApiClient>());
       expect(getIt<AuthRepository>(), isA<AuthRepository>());
 
@@ -30,6 +32,7 @@ void main() {
 
     expect(getIt<Dio>(), same(getIt<Dio>()));
     expect(getIt<AuthSessionStore>(), same(getIt<AuthSessionStore>()));
+    expect(getIt<RefreshTokenStore>(), same(getIt<RefreshTokenStore>()));
 
     final first = getIt<LoginCubit>();
     final second = getIt<LoginCubit>();
