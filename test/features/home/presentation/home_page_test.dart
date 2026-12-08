@@ -16,8 +16,9 @@ import 'package:gift_card_front/features/gift_cards/presentation/cubit/gift_card
 import 'package:gift_card_front/features/gift_cards/presentation/pages/gift_cards_page.dart';
 import 'package:gift_card_front/features/home/presentation/home_page.dart';
 import 'package:gift_card_front/features/home/presentation/widgets/current_user_summary.dart';
-import 'package:gift_card_front/features/home/presentation/widgets/gift_cards_nav_button.dart';
 import 'package:gift_card_front/features/home/presentation/widgets/logout_button.dart';
+import 'package:gift_card_front/features/home/presentation/widgets/nav_button.dart';
+import 'package:gift_card_front/features/home/presentation/widgets/nav_menu_button.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockSessionCubit extends MockCubit<SessionState>
@@ -130,8 +131,8 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: appBar, matching: find.byType(GiftCardsNavButton)),
-      findsOneWidget,
+      find.descendant(of: appBar, matching: find.byType(NavButton)),
+      findsNWidgets(2),
     );
   });
 
@@ -150,9 +151,9 @@ void main() {
     await tester.pump();
 
     expect(find.byType(GiftCardsPage), findsOneWidget);
-    // The app bar (nav button, user badge, logout) stays on screen.
+    // The app bar (nav buttons, user badge, logout) stays on screen.
     expect(find.byType(AppBar), findsOneWidget);
-    expect(find.byType(GiftCardsNavButton), findsOneWidget);
+    expect(find.byType(NavButton), findsNWidgets(2));
   });
 
   testWidgets('tapping the home button returns to the welcome section', (
@@ -170,6 +171,33 @@ void main() {
 
     expect(find.byType(GiftCardsPage), findsNothing);
     expect(find.text('Welcome back!'), findsOneWidget);
+  });
+
+  testWidgets('collapses nav buttons into a dropdown menu on a narrow screen', (
+    tester,
+  ) async {
+    when(() => cubit.state).thenReturn(const SessionState.initial());
+    // Below HomePage's 600-wide breakpoint, but still wide enough that
+    // GiftCardsPage's own header row doesn't overflow - that's a
+    // pre-existing, unrelated layout issue on very narrow screens.
+    tester.view.physicalSize = const Size(500, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_wrap(cubit));
+
+    expect(find.byType(NavMenuButton), findsOneWidget);
+    expect(find.byType(NavButton), findsNothing);
+
+    await tester.tap(find.byType(NavMenuButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('GIFT CARDS'));
+    // Not pumpAndSettle: GiftCardsPage's mocked state is GiftCardsInitial,
+    // which renders an indeterminate CircularProgressIndicator whose
+    // repeating animation never settles.
+    await tester.pump();
+
+    expect(find.byType(GiftCardsPage), findsOneWidget);
   });
 
   testWidgets('tapping the logout button calls SessionCubit.logout', (

@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
-/// Nav bar entry for the "Gift Cards" section. Does not navigate itself -
-/// HomePage owns which section is visible and swaps its own body, so its
-/// app bar (this button, the user badge, logout) stays on screen the whole
-/// time, like a classic website's top nav.
-class GiftCardsNavButton extends StatelessWidget {
-  const GiftCardsNavButton({super.key, required this.onPressed});
+import 'nav_destination.dart';
 
-  final VoidCallback onPressed;
+/// Wide-screen nav bar entry: an uppercase, lightly-tinted pill button.
+/// Does not navigate itself - [NavDestination.onPressed] owns that, so
+/// HomePage's app bar (these buttons, the user badge, logout) stays on
+/// screen the whole time, like a classic website's top nav.
+class NavButton extends StatelessWidget {
+  const NavButton({super.key, required this.destination});
+
+  final NavDestination destination;
 
   @override
   Widget build(BuildContext context) {
@@ -25,9 +27,9 @@ class GiftCardsNavButton extends StatelessWidget {
         backgroundColor: background,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
-      icon: const Icon(Icons.card_giftcard),
-      label: const Text('GIFT CARDS'),
-      onPressed: onPressed,
+      icon: Icon(destination.icon),
+      label: Text(destination.label),
+      onPressed: destination.onPressed,
     );
   }
 }

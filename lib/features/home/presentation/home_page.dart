@@ -9,9 +9,10 @@ import '../../auth/presentation/pages/login_page.dart';
 import '../../gift_cards/presentation/cubit/gift_cards_cubit.dart';
 import '../../gift_cards/presentation/pages/gift_cards_page.dart';
 import 'widgets/current_user_summary.dart';
-import 'widgets/gift_cards_nav_button.dart';
-import 'widgets/home_nav_button.dart';
 import 'widgets/logout_button.dart';
+import 'widgets/nav_button.dart';
+import 'widgets/nav_destination.dart';
+import 'widgets/nav_menu_button.dart';
 
 /// Which section HomePage currently shows below its app bar. The app bar
 /// itself (title, nav buttons, user badge, logout) never changes - only
@@ -31,8 +32,27 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   _HomeSection _section = _HomeSection.welcome;
 
+  // Below this width the nav pill buttons would overflow the app bar -
+  // collapse them into a single dropdown menu instead, like a mobile
+  // hamburger menu.
+  static const double _compactBreakpoint = 600;
+
   @override
   Widget build(BuildContext context) {
+    final destinations = [
+      NavDestination(
+        icon: Icons.home,
+        label: 'HOME',
+        onPressed: () => setState(() => _section = _HomeSection.welcome),
+      ),
+      NavDestination(
+        icon: Icons.card_giftcard,
+        label: 'GIFT CARDS',
+        onPressed: () => setState(() => _section = _HomeSection.giftCards),
+      ),
+    ];
+    final isCompact = MediaQuery.sizeOf(context).width < _compactBreakpoint;
+
     return BlocListener<SessionCubit, SessionState>(
       // Logout clears the session but doesn't navigate on its own (that's
       // not SessionCubit's job) - send the user back to LoginPage here,
@@ -52,26 +72,31 @@ class _HomePageState extends State<HomePage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          // Nav buttons (Home, Gift Cards, and future ones) sit together,
-          // centered in the app bar, where a title would normally go.
+          // On a narrow screen the pill buttons would overflow, so they
+          // collapse into a single hamburger-style menu button pinned to
+          // the leading edge instead - putting it in `title` fights the app
+          // bar's own centering once the actions take up most of the
+          // remaining width. The user badge moves into `title` too (the
+          // logout button is all that's left in `actions`), so it gets
+          // centered rather than being squeezed to one side.
+          leading: isCompact ? NavMenuButton(destinations: destinations) : null,
           centerTitle: true,
-          title: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              HomeNavButton(
-                onPressed: () =>
-                    setState(() => _section = _HomeSection.welcome),
-              ),
-              const SizedBox(width: 8),
-              GiftCardsNavButton(
-                onPressed: () =>
-                    setState(() => _section = _HomeSection.giftCards),
-              ),
-            ],
-          ),
+          title: isCompact
+              ? const CurrentUserSummary()
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < destinations.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      NavButton(destination: destinations[i]),
+                    ],
+                  ],
+                ),
           actions: [
-            const CurrentUserSummary(),
-            const SizedBox(width: 12),
+            if (!isCompact) ...[
+              const CurrentUserSummary(),
+              const SizedBox(width: 12),
+            ],
             const LogoutButton(),
             const SizedBox(width: 8),
           ],
