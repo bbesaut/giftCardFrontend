@@ -6,13 +6,31 @@ import '../../auth/presentation/cubit/login_cubit.dart';
 import '../../auth/presentation/cubit/session_cubit.dart';
 import '../../auth/presentation/cubit/session_state.dart';
 import '../../auth/presentation/pages/login_page.dart';
+import '../../gift_cards/presentation/cubit/gift_cards_cubit.dart';
+import '../../gift_cards/presentation/pages/gift_cards_page.dart';
 import 'widgets/current_user_summary.dart';
+import 'widgets/gift_cards_nav_button.dart';
 import 'widgets/logout_button.dart';
 
-class HomePage extends StatelessWidget {
+/// Which section HomePage currently shows below its app bar. The app bar
+/// itself (title, nav buttons, user badge, logout) never changes - only
+/// this swaps, like a classic website that keeps its top nav while the
+/// page content underneath changes. Deliberately not `Navigator.push`:
+/// that would replace the whole screen - app bar included - with
+/// GiftCardsPage's own.
+enum _HomeSection { welcome, giftCards }
+
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   static const String title = 'Gift Card Service';
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  _HomeSection _section = _HomeSection.welcome;
 
   @override
   Widget build(BuildContext context) {
@@ -35,15 +53,39 @@ class HomePage extends StatelessWidget {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text(title),
-          actions: const [
-            CurrentUserSummary(),
-            SizedBox(width: 12),
-            LogoutButton(),
-            SizedBox(width: 8),
+          // Tapping the app title acts like a logo link on a classic
+          // website: it brings the user back to the welcome section.
+          title: GestureDetector(
+            onTap: () => setState(() => _section = _HomeSection.welcome),
+            child: const Text(HomePage.title),
+          ),
+          actions: [
+            GiftCardsNavButton(
+              onPressed: () =>
+                  setState(() => _section = _HomeSection.giftCards),
+            ),
+            const SizedBox(width: 8),
+            const CurrentUserSummary(),
+            const SizedBox(width: 12),
+            const LogoutButton(),
+            const SizedBox(width: 8),
           ],
         ),
-        body: const Center(child: Text('Welcome back!')),
+        // Scaffold does not pad its body away from system UI on its own -
+        // without this, the bottom of the content (e.g. the pagination
+        // buttons) ends up underneath Android's gesture bar / nav buttons.
+        body: SafeArea(
+          child: switch (_section) {
+            _HomeSection.welcome => const Center(child: Text('Welcome back!')),
+            // A fresh GiftCardsCubit per visit, same as before: reopening
+            // the section starts back at page 0 rather than keeping stale
+            // state.
+            _HomeSection.giftCards => BlocProvider<GiftCardsCubit>(
+              create: (_) => getIt<GiftCardsCubit>(),
+              child: const GiftCardsPage(),
+            ),
+          },
+        ),
       ),
     );
   }

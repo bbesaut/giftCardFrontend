@@ -11,8 +11,12 @@ import 'package:gift_card_front/features/auth/presentation/cubit/login_state.dar
 import 'package:gift_card_front/features/auth/presentation/cubit/session_cubit.dart';
 import 'package:gift_card_front/features/auth/presentation/cubit/session_state.dart';
 import 'package:gift_card_front/features/auth/presentation/pages/login_page.dart';
+import 'package:gift_card_front/features/gift_cards/presentation/cubit/gift_cards_cubit.dart';
+import 'package:gift_card_front/features/gift_cards/presentation/cubit/gift_cards_state.dart';
+import 'package:gift_card_front/features/gift_cards/presentation/pages/gift_cards_page.dart';
 import 'package:gift_card_front/features/home/presentation/home_page.dart';
 import 'package:gift_card_front/features/home/presentation/widgets/current_user_summary.dart';
+import 'package:gift_card_front/features/home/presentation/widgets/gift_cards_nav_button.dart';
 import 'package:gift_card_front/features/home/presentation/widgets/logout_button.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -20,6 +24,9 @@ class _MockSessionCubit extends MockCubit<SessionState>
     implements SessionCubit {}
 
 class _MockLoginCubit extends MockCubit<LoginState> implements LoginCubit {}
+
+class _MockGiftCardsCubit extends MockCubit<GiftCardsState>
+    implements GiftCardsCubit {}
 
 Widget _wrap(SessionCubit cubit) {
   return MaterialApp(
@@ -45,6 +52,13 @@ void main() {
     final loginCubit = _MockLoginCubit();
     when(() => loginCubit.state).thenReturn(const LoginState.initial());
     getIt.registerFactory<LoginCubit>(() => loginCubit);
+
+    // HomePage resolves a fresh GiftCardsCubit from getIt when navigating to
+    // the "Gift Cards" screen, same composition-boundary pattern.
+    final giftCardsCubit = _MockGiftCardsCubit();
+    when(() => giftCardsCubit.state).thenReturn(const GiftCardsState.initial());
+    when(() => giftCardsCubit.loadPage(any())).thenAnswer((_) async {});
+    getIt.registerFactory<GiftCardsCubit>(() => giftCardsCubit);
   });
 
   tearDown(() => getIt.reset());
@@ -115,6 +129,47 @@ void main() {
       find.descendant(of: appBar, matching: find.byType(LogoutButton)),
       findsOneWidget,
     );
+    expect(
+      find.descendant(of: appBar, matching: find.byType(GiftCardsNavButton)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('tapping "Gift Cards" in the app bar shows GiftCardsPage', (
+    tester,
+  ) async {
+    when(() => cubit.state).thenReturn(const SessionState.initial());
+
+    await tester.pumpWidget(_wrap(cubit));
+    await tester.tap(find.text('Gift Cards'));
+    // A single pump is enough: this just swaps HomePage's body via
+    // setState, no route push/transition involved - not pumpAndSettle,
+    // since GiftCardsPage's mocked state is GiftCardsInitial, which
+    // renders an indeterminate CircularProgressIndicator whose repeating
+    // animation never settles.
+    await tester.pump();
+
+    expect(find.byType(GiftCardsPage), findsOneWidget);
+    // The app bar (nav button, user badge, logout) stays on screen.
+    expect(find.byType(AppBar), findsOneWidget);
+    expect(find.byType(GiftCardsNavButton), findsOneWidget);
+  });
+
+  testWidgets('tapping the app title returns to the welcome section', (
+    tester,
+  ) async {
+    when(() => cubit.state).thenReturn(const SessionState.initial());
+
+    await tester.pumpWidget(_wrap(cubit));
+    await tester.tap(find.text('Gift Cards'));
+    await tester.pump();
+    expect(find.byType(GiftCardsPage), findsOneWidget);
+
+    await tester.tap(find.text(HomePage.title));
+    await tester.pump();
+
+    expect(find.byType(GiftCardsPage), findsNothing);
+    expect(find.text('Welcome back!'), findsOneWidget);
   });
 
   testWidgets('tapping the logout button calls SessionCubit.logout', (
