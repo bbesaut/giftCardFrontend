@@ -7,6 +7,10 @@ import '../../features/auth/data/repositories/auth_repository_impl.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/auth/presentation/cubit/login_cubit.dart';
 import '../../features/auth/presentation/cubit/session_cubit.dart';
+import '../../features/gift_cards/data/datasources/gift_card_api_client.dart';
+import '../../features/gift_cards/data/repositories/gift_card_repository_impl.dart';
+import '../../features/gift_cards/domain/repositories/gift_card_repository.dart';
+import '../../features/gift_cards/presentation/cubit/gift_cards_cubit.dart';
 import '../network/auth_interceptor.dart';
 import '../network/auth_session_store.dart';
 import '../network/dio_client.dart';
@@ -51,4 +55,15 @@ void configureDependencies() {
   // Singleton, not factory: "who is logged in" must survive navigation away
   // from the login screen, unlike LoginCubit above.
   getIt.registerLazySingleton<SessionCubit>(() => SessionCubit(getIt()));
+
+  getIt.registerLazySingleton<GiftCardApiClient>(
+    () => GiftCardApiClient(getIt()),
+  );
+  getIt.registerLazySingleton<GiftCardRepository>(
+    () => GiftCardRepositoryImpl(getIt()),
+  );
+
+  // Factory, not singleton: scoped to the gift cards screen, same reasoning
+  // as LoginCubit above.
+  getIt.registerFactory<GiftCardsCubit>(() => GiftCardsCubit(getIt()));
 }
