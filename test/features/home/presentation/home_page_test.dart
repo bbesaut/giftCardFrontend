@@ -63,13 +63,13 @@ void main() {
 
   tearDown(() => getIt.reset());
 
-  testWidgets('shows the app title in the app bar', (tester) async {
+  testWidgets('shows the home button in the app bar', (tester) async {
     when(() => cubit.state).thenReturn(const SessionState.initial());
 
     await tester.pumpWidget(_wrap(cubit));
 
     expect(find.byType(HomePage), findsOneWidget);
-    expect(find.text(HomePage.title), findsOneWidget);
+    expect(find.byIcon(Icons.home), findsOneWidget);
   });
 
   testWidgets('shows a loading indicator while the profile is being fetched', (
@@ -141,7 +141,7 @@ void main() {
     when(() => cubit.state).thenReturn(const SessionState.initial());
 
     await tester.pumpWidget(_wrap(cubit));
-    await tester.tap(find.text('Gift Cards'));
+    await tester.tap(find.text('GIFT CARDS'));
     // A single pump is enough: this just swaps HomePage's body via
     // setState, no route push/transition involved - not pumpAndSettle,
     // since GiftCardsPage's mocked state is GiftCardsInitial, which
@@ -155,17 +155,17 @@ void main() {
     expect(find.byType(GiftCardsNavButton), findsOneWidget);
   });
 
-  testWidgets('tapping the app title returns to the welcome section', (
+  testWidgets('tapping the home button returns to the welcome section', (
     tester,
   ) async {
     when(() => cubit.state).thenReturn(const SessionState.initial());
 
     await tester.pumpWidget(_wrap(cubit));
-    await tester.tap(find.text('Gift Cards'));
+    await tester.tap(find.text('GIFT CARDS'));
     await tester.pump();
     expect(find.byType(GiftCardsPage), findsOneWidget);
 
-    await tester.tap(find.text(HomePage.title));
+    await tester.tap(find.byIcon(Icons.home));
     await tester.pump();
 
     expect(find.byType(GiftCardsPage), findsNothing);

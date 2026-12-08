@@ -11,11 +11,22 @@ class GiftCardsNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = Theme.of(context).appBarTheme.foregroundColor;
+    final appBarTheme = Theme.of(context).appBarTheme;
+    final foreground = appBarTheme.foregroundColor;
+    // A touch lighter than the app bar itself, so the button reads as a
+    // button rather than blending into the bar.
+    final background = Color.alphaBlend(
+      Colors.white.withValues(alpha: 0.15),
+      appBarTheme.backgroundColor ?? Theme.of(context).colorScheme.primary,
+    );
     return TextButton.icon(
-      style: TextButton.styleFrom(foregroundColor: foreground),
+      style: TextButton.styleFrom(
+        foregroundColor: foreground,
+        backgroundColor: background,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
       icon: const Icon(Icons.card_giftcard),
-      label: const Text('Gift Cards'),
+      label: const Text('GIFT CARDS'),
       onPressed: onPressed,
     );
   }

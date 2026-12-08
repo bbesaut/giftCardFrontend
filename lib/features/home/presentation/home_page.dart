@@ -10,6 +10,7 @@ import '../../gift_cards/presentation/cubit/gift_cards_cubit.dart';
 import '../../gift_cards/presentation/pages/gift_cards_page.dart';
 import 'widgets/current_user_summary.dart';
 import 'widgets/gift_cards_nav_button.dart';
+import 'widgets/home_nav_button.dart';
 import 'widgets/logout_button.dart';
 
 /// Which section HomePage currently shows below its app bar. The app bar
@@ -22,8 +23,6 @@ enum _HomeSection { welcome, giftCards }
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
-
-  static const String title = 'Gift Card Service';
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -53,18 +52,24 @@ class _HomePageState extends State<HomePage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          // Tapping the app title acts like a logo link on a classic
-          // website: it brings the user back to the welcome section.
-          title: GestureDetector(
-            onTap: () => setState(() => _section = _HomeSection.welcome),
-            child: const Text(HomePage.title),
+          // Nav buttons (Home, Gift Cards, and future ones) sit together,
+          // centered in the app bar, where a title would normally go.
+          centerTitle: true,
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              HomeNavButton(
+                onPressed: () =>
+                    setState(() => _section = _HomeSection.welcome),
+              ),
+              const SizedBox(width: 8),
+              GiftCardsNavButton(
+                onPressed: () =>
+                    setState(() => _section = _HomeSection.giftCards),
+              ),
+            ],
           ),
           actions: [
-            GiftCardsNavButton(
-              onPressed: () =>
-                  setState(() => _section = _HomeSection.giftCards),
-            ),
-            const SizedBox(width: 8),
             const CurrentUserSummary(),
             const SizedBox(width: 12),
             const LogoutButton(),
