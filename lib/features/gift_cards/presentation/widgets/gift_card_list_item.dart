@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../domain/entities/gift_card.dart';
 
-/// One gift card in the list: its amount, code (masked, revealed on
-/// demand), active/inactive status and expiration date.
+/// One gift card in the list: its amount, active/inactive status, and
+/// expiration/creation dates.
 class GiftCardListItem extends StatelessWidget {
   const GiftCardListItem({super.key, required this.giftCard});
 
@@ -57,22 +57,11 @@ class GiftCardListItem extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              'Code:',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: Colors.grey.shade400),
-                            ),
-                            _GiftCardCode(code: giftCard.code),
-                          ],
-                        ),
-                      ),
-                      Expanded(
+                        // Takes all the width the right column (sized to
+                        // its own content) doesn't need.
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text(
                               'Balance:',
@@ -86,25 +75,29 @@ class GiftCardListItem extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _StatusBadge(active: giftCard.active),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  'Expiration date',
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(color: Colors.grey.shade600),
-                                ),
-                                Text(_formatDateUS(giftCard.expirationDate)),
-                              ],
-                            ),
-                          ],
-                        ),
+                      // No Expanded: sized to fit its own content (the
+                      // status badge and the dates below it) rather than a
+                      // fixed share of the card's width.
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _StatusBadge(active: giftCard.active),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              _DateInfo(
+                                label: 'Expiration date',
+                                date: giftCard.expirationDate,
+                              ),
+                              const SizedBox(height: 6),
+                              _DateInfo(
+                                label: 'Created at',
+                                date: giftCard.createdAt,
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -116,66 +109,6 @@ class GiftCardListItem extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The card's code, masked by default (only its first characters shown) with
-/// a "Show"/"Hide" toggle to reveal it in full. Masked like a credit card
-/// number rather than shown plainly, since a gift card code is sensitive
-/// (whoever has it can spend the card) and most of the time nobody needs to
-/// read the whole thing at a glance.
-class _GiftCardCode extends StatefulWidget {
-  const _GiftCardCode({required this.code});
-
-  final String code;
-
-  @override
-  State<_GiftCardCode> createState() => _GiftCardCodeState();
-}
-
-class _GiftCardCodeState extends State<_GiftCardCode> {
-  bool _revealed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          _revealed ? widget.code : _maskCode(widget.code),
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(fontFamily: 'monospace'),
-        ),
-        OutlinedButton.icon(
-          onPressed: () => setState(() => _revealed = !_revealed),
-          icon: Icon(
-            _revealed ? Icons.visibility_off : Icons.visibility,
-            size: 16,
-          ),
-          label: Text(_revealed ? 'Hide' : 'Show'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: Colors.grey.shade700,
-            side: BorderSide(color: Colors.grey.shade400),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(4),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            minimumSize: const Size(0, 0),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            alignment: Alignment.centerLeft,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-const int _visibleCodePrefixLength = 6;
-
-String _maskCode(String code) {
-  if (code.length <= _visibleCodePrefixLength) return code;
-  return '${code.substring(0, _visibleCodePrefixLength)}••••••';
 }
 
 class _StatusBadge extends StatelessWidget {
@@ -196,8 +129,37 @@ class _StatusBadge extends StatelessWidget {
   }
 }
 
-String _formatDateUS(DateTime date) {
-  final month = date.month.toString().padLeft(2, '0');
+/// A small, muted "label above value" date display - used for both the
+/// expiration and creation dates, which are secondary info compared to the
+/// balance and status.
+class _DateInfo extends StatelessWidget {
+  const _DateInfo({required this.label, required this.date});
+
+  final String label;
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: Colors.grey.shade500),
+        ),
+        Text(
+          _formatDate(date),
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: Colors.grey.shade600),
+        ),
+      ],
+    );
+  }
+}
+
+String _formatDate(DateTime date) {
   final day = date.day.toString().padLeft(2, '0');
-  return '$month/$day/${date.year}';
+  final month = date.month.toString().padLeft(2, '0');
+  return '$day.$month.${date.year}';
 }

@@ -4,10 +4,9 @@ part 'gift_card.freezed.dart';
 
 /// A merchant's own gift card, as shown on the "Gift Cards" list screen.
 /// Only carries what that screen displays (amount, active status,
-/// expiration date) plus `code`, used as a stable widget key — not the full
-/// backend record (`createdAt`/`merchantId` are not surfaced here: sorting
-/// is already handled server-side, and `merchantId` is always the caller's
-/// own merchant on this endpoint).
+/// expiration and creation dates) plus `code`, used as a stable widget key —
+/// not the full backend record (`merchantId` is not surfaced here: it's
+/// always the caller's own merchant on this endpoint).
 @freezed
 sealed class GiftCard with _$GiftCard {
   const factory GiftCard({
@@ -15,5 +14,6 @@ sealed class GiftCard with _$GiftCard {
     required double amount,
     required bool active,
     required DateTime expirationDate,
+    required DateTime createdAt,
   }) = _GiftCard;
 }

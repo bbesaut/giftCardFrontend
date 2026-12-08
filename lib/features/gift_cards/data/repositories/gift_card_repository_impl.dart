@@ -43,6 +43,7 @@ class GiftCardRepositoryImpl implements GiftCardRepository {
       amount: dto.balance,
       active: dto.active,
       expirationDate: dto.expirationDate,
+      createdAt: dto.createdAt,
     );
   }
 }

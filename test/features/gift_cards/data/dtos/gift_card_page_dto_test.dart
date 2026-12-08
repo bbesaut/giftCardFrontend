@@ -12,6 +12,7 @@ void main() {
             'balance': 100.0,
             'active': true,
             'expirationDate': '2025-12-31',
+            'createdAt': '2025-01-15T10:30:00Z',
           },
         ],
         'page': 0,

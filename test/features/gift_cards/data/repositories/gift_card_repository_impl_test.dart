@@ -29,6 +29,7 @@ void main() {
               balance: 100.0,
               active: true,
               expirationDate: DateTime(2025, 12, 31),
+              createdAt: DateTime(2025, 1, 15),
             ),
           ],
           page: 0,
@@ -43,6 +44,7 @@ void main() {
       expect(page?.items.single.amount, 100.0);
       expect(page?.items.single.active, isTrue);
       expect(page?.items.single.expirationDate, DateTime(2025, 12, 31));
+      expect(page?.items.single.createdAt, DateTime(2025, 1, 15));
       expect(page?.page, 0);
       expect(page?.totalPages, 3);
     },
