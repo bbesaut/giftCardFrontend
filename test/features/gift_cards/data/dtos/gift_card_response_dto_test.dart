@@ -8,9 +8,9 @@ void main() {
       'balance': 100,
       'active': true,
       'expirationDate': '2025-12-31',
-      // Extra backend fields this feature doesn't use - must be ignored,
-      // not cause a parse failure.
       'createdAt': '2025-01-15T10:30:00Z',
+      // Extra backend field this feature doesn't use - must be ignored, not
+      // cause a parse failure.
       'merchantId': 7,
     });
 
@@ -18,5 +18,6 @@ void main() {
     expect(dto.balance, 100.0);
     expect(dto.active, isTrue);
     expect(dto.expirationDate, DateTime.parse('2025-12-31'));
+    expect(dto.createdAt, DateTime.parse('2025-01-15T10:30:00Z'));
   });
 }

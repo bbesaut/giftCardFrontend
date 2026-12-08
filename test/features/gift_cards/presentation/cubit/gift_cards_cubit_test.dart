@@ -34,6 +34,7 @@ void main() {
                 amount: 100.0,
                 active: true,
                 expirationDate: DateTime(2025, 12, 31),
+                createdAt: DateTime(2025, 1, 15),
               ),
             ],
             page: 0,
