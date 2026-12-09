@@ -16,6 +16,7 @@ import '../network/auth_session_store.dart';
 import '../network/dio_client.dart';
 import '../network/refresh_cookie_interceptor.dart';
 import '../network/refresh_token_store.dart';
+import '../network/token_refresh_interceptor.dart';
 
 final getIt = GetIt.instance; // getIt = centralize DI of the app
 
@@ -38,8 +39,21 @@ void configureDependencies() {
     if (!kIsWeb) {
       dio.interceptors.add(RefreshCookieInterceptor(getIt()));
     }
+    // Added last on purpose: see TokenRefreshInterceptor's own doc on Dio's
+    // FIFO interceptor order. `() => dio` and `() => getIt<SessionCubit>()`
+    // are both deferred: `dio` is still being built right here, and
+    // SessionCubit (via AuthRepository) depends on this same Dio singleton -
+    // resolving either eagerly would be a dependency cycle.
+    dio.interceptors.add(
+      TokenRefreshInterceptor(
+        getIt(),
+        getIt(),
+        () => dio,
+        () => getIt<SessionCubit>().expireSession(),
+      ),
+    );
     return dio;
-  }); // Dio built from the pure config, then given the interceptors that attach the in-memory access token and (non-web) the refresh cookie to outgoing requests.
+  }); // Dio built from the pure config, then given the interceptors that attach the in-memory access token, (non-web) the refresh cookie, and the 401-refresh-then-retry logic to outgoing requests.
 
   getIt.registerLazySingleton<AuthApiClient>(() => AuthApiClient(getIt()));
   getIt.registerLazySingleton<AuthRepository>(
