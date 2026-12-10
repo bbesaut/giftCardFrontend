@@ -28,3 +28,5 @@ Atomic commits grouped logically (feat / test / docs...), never one commit per m
 Actually re-run `fvm flutter test --coverage` after each significant step to verify Matt's tests pass — never assume "it should work". If a test fails, dig into the root cause before fixing it.
 
 If you spot a commonly forgotten gotcha (exact CORS origin to add on the backend, missing `--dart-define`, generated `*.g.dart`/`*.freezed.dart` files to regenerate via build_runner that aren't committed...), note it in CLAUDE.md in the appropriate commit.
+
+If the feature adds a new command, a new dependency, a new `--dart-define` flag, or changes the setup/release steps, update the README accordingly, in the same commit as the change that introduced it.

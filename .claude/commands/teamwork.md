@@ -49,7 +49,7 @@ If it isn't filled in using the `Feature / As a / I want / So that / Acceptance 
 
 8. **Manual verification**: if possible, start the dev server (`fvm flutter run -d chrome --web-port 4200` with the mkcert cert), make a real call against the running backend, and watch in the browser/DevTools that the right endpoint is called and the state updates — never assume.
 
-9. **Gotchas**: if a commonly forgotten trap comes up (exact CORS origin to add on the backend, missing `--dart-define`, generated `*.g.dart`/`*.freezed.dart` files to regenerate via build_runner and not committed...), note it in CLAUDE.md, in the appropriate commit.
+9. **Docs check**: Nathan should already have updated CLAUDE.md (gotchas) and the README (new command/dependency/`--dart-define`/setup step) while coding, in the commit that introduced the change. Before moving on, double-check as a safety net: does anything from this feature need a CLAUDE.md gotcha or a README update that got missed? If so, add it now, in the appropriate commit.
 
 10. **Smoke tests**: propose a list of manual smoke tests for the feature just built, plus a few of the most important regression smoke tests.
 
