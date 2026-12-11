@@ -18,7 +18,7 @@ If it isn't filled in using the `Feature / As a / I want / So that / Acceptance 
 - **Sacha** — code reviewer (read-only): reviews Nathan's diff.
 
 ## Visual dashboard
-At the very start of the workflow (step 1), copy `.claude/teamwork-dashboard/template.html` to `.claude/teamwork-dashboard/session.html` (overwrite any previous run) and open it in the default browser (`Start-Process` in PowerShell, or `start` in cmd). The page auto-refreshes every few seconds, so it never needs to be reopened again during the session.
+At the very start of the workflow (step 1), copy `.claude/teamwork-dashboard/template.html` to `.claude/teamwork-dashboard/session.html` (overwrite any previous run), replace its `<title>` with a short summary of the feature (must fit in a browser tab, e.g. "Gift card ledger"), and open it in the default browser (`Start-Process` in PowerShell, or `start` in cmd). The page auto-refreshes every few seconds, so it never needs to be reopened again during the session.
 
 From then on, append a new message bubble to `session.html` (right before `<!-- MESSAGES:END -->`, using the markup documented in the template) every time:
 - you (the Chef) say something to the user,
@@ -26,6 +26,8 @@ From then on, append a new message bubble to `session.html` (right before `<!-- 
 - the user sends a message.
 
 Use the right avatar/color per persona (chef/lea/matt/nathan/sacha/user) as documented in the template. `session.html` is a generated, per-run artifact: it's gitignored and never committed — only the template is tracked.
+
+Whenever a bubble mentions a file or a function/method (file/function links elsewhere in this workflow, step 5's and step 7's), make it a clickable `vscode://file/ABSOLUTE_PATH:LINE:COL` link inside that bubble too, per the format documented in the template — not just a plain path.
 
 ## Cross-cutting rules
 - No Claude/Anthropic attribution line in commit messages or PR description, at any step.
