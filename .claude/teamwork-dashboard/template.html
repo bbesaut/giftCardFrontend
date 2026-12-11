@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="refresh" content="4">
+<link rel="icon" type="image/png" href="favicon.png">
+<!-- Replace the title below with a short summary of the feature being worked on (must fit in a browser tab), e.g. "Gift card ledger" -->
+<title>Session</title>
+<style>
+  :root {
+    --bg: #1e1e1e;
+    --panel: #2d2d2d;
+    --border: #3c3c3c;
+    --text: #cccccc;
+    --muted: #9d9d9d;
+
+    --chef-accent: #ef4444;
+    --chef-bg: #332020;
+    --lea-accent: #ec4899;
+    --lea-bg: #332028;
+    --matt-accent: #22c55e;
+    --matt-bg: #1f2e24;
+    --nathan-accent: #8b5cf6;
+    --nathan-bg: #2a2333;
+    --sacha-accent: #fb923c;
+    --sacha-bg: #332a1f;
+    --user-accent: #9ca3af;
+    --user-bg: #2b2b2b;
+  }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+  }
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .msg {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .msg.user {
+    justify-content: flex-end;
+  }
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .bubble {
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 10px 16px;
+    max-width: 85%;
+    white-space: pre-wrap;
+    line-height: 1.4;
+    color: var(--text);
+  }
+  .name {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .role {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    opacity: 0.75;
+  }
+  .msg.user .name {
+    text-align: right;
+  }
+  .avatar.chef { background: var(--chef-accent); }
+  .avatar.lea { background: var(--lea-accent); }
+  .avatar.matt { background: var(--matt-accent); }
+  .avatar.nathan { background: var(--nathan-accent); }
+  .avatar.sacha { background: var(--sacha-accent); }
+  .avatar.user { background: var(--user-accent); }
+  .msg.chef .bubble { background: var(--chef-bg); border-color: var(--chef-accent); }
+  .msg.lea .bubble { background: var(--lea-bg); border-color: var(--lea-accent); }
+  .msg.matt .bubble { background: var(--matt-bg); border-color: var(--matt-accent); }
+  .msg.nathan .bubble { background: var(--nathan-bg); border-color: var(--nathan-accent); }
+  .msg.sacha .bubble { background: var(--sacha-bg); border-color: var(--sacha-accent); }
+  .msg.user .bubble { background: var(--user-bg); border-color: var(--user-accent); }
+  .bubble a {
+    color: #7dd3fc;
+    text-decoration: none;
+    border-bottom: 1px dashed #7dd3fc;
+  }
+  .bubble a:hover {
+    color: #bae6fd;
+  }
+  .bubble code {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 0.9em;
+  }
+</style>
+</head>
+<body onload="window.scrollTo(0, document.body.scrollHeight)">
+<header>Teamwork session</header>
+<main id="messages">
+  <!-- MESSAGES:START -->
+  <!-- Append one block per message, right before MESSAGES:END, following this shape:
+  <div class="msg ROLE">
+    <div class="avatar ROLE">EMOJI</div>
+    <div>
+      <div class="name">DISPLAY_NAME <span class="role">ROLE_LABEL</span></div>
+      <div class="bubble">TEXT</div>
+    </div>
+  </div>
+
+  The user ("You") gets no avatar div at all - just the name/bubble wrapper,
+  and no role label either:
+  <div class="msg user">
+    <div>
+      <div class="name">You</div>
+      <div class="bubble">TEXT</div>
+    </div>
+  </div>
+
+  ROLE/EMOJI/DISPLAY_NAME/ROLE_LABEL per persona:
+    chef   | 💼  | Chef  | ORCHESTRATOR
+    lea    | 🧪  | Léa   | TEST PLANNER
+    matt   | ✅  | Matt  | TEST WRITER
+    nathan | 💻  | Nathan| DEVELOPER
+    sacha  | 🔍  | Sacha | REVIEWER
+
+  Whenever a message mentions a file or a function/method, link it to open
+  straight in VS Code at that spot, as plain HTML inside the bubble:
+    <a href="vscode://file/ABSOLUTE_PATH:LINE:COL">relative/path.dart:LINE</a>
+  ABSOLUTE_PATH uses forward slashes (e.g. c:/Users/bapti/dev/giftCardFrontend/lib/...).
+  LINE/COL point at the file/function itself, not line 1, when known.
+  First click per browser shows a one-time "allow VS Code to open this link" prompt.
+  -->
+  <!-- Example message block with a VS Code link in the bubble text:
+  <div class="msg nathan">
+    <div class="avatar nathan">💻</div>
+    <div>
+      <div class="name">Nathan <span class="role">DEVELOPER</span></div>
+      <div class="bubble">Added <code>getLedger</code> to <a href="vscode://file/c:/Users/bapti/dev/giftCardFrontend/lib/features/gift_cards/domain/repositories/gift_card_repository.dart:12:3">gift_card_repository.dart:12</a>.</div>
+    </div>
+  </div>
+  -->
+  <!-- MESSAGES:END -->
+</main>
+</body>
+</html>

@@ -64,4 +64,7 @@ dist/
 gift-card-front-*
 gift-card-front_*
 
+# Teamwork dashboard: generated per run, template stays tracked
+.claude/teamwork-dashboard/session.html
+
 HELP.md
