@@ -11,7 +11,7 @@
     --bg: #1e1e1e;
     --panel: #2d2d2d;
     --border: #3c3c3c;
-    --text: #cccccc;
+    --text: #e4e4e4;
     --muted: #9d9d9d;
 
     --chef-accent: #ef4444;
@@ -26,6 +26,11 @@
     --sacha-bg: #332a1f;
     --user-accent: #9ca3af;
     --user-bg: #2b2b2b;
+
+    --info-accent: #7dd3fc;
+    --decision-accent: #facc15;
+    --rejected-accent: #f87171;
+    --success-accent: #4ade80;
   }
   body {
     margin: 0;
@@ -42,7 +47,7 @@
     background: var(--bg);
   }
   main {
-    max-width: 760px;
+    max-width: 860px;
     margin: 0 auto;
     padding: 24px;
     display: flex;
@@ -71,11 +76,58 @@
     border: 1px solid transparent;
     border-radius: 12px;
     padding: 10px 16px;
-    max-width: 85%;
-    white-space: pre-wrap;
-    line-height: 1.4;
+    max-width: 640px;
+    line-height: 1.5;
     color: var(--text);
   }
+  /* Rich content inside a bubble: prefer real HTML elements (p/ul/strong/pre/...)
+     over raw newlines - .bubble no longer preserves whitespace, so a bare newline
+     in the source collapses like normal HTML. Use <br> or separate <p> for line breaks. */
+  .bubble p {
+    margin: 0 0 8px;
+  }
+  .bubble p:last-child {
+    margin-bottom: 0;
+  }
+  .bubble h4 {
+    margin: 14px 0 6px;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text);
+    opacity: 0.95;
+  }
+  .bubble h4:first-child {
+    margin-top: 0;
+  }
+  .bubble ul,
+  .bubble ol {
+    margin: 4px 0 10px;
+    padding-left: 20px;
+  }
+  .bubble li {
+    margin: 3px 0;
+  }
+  .bubble li:last-child {
+    margin-bottom: 0;
+  }
+  .bubble strong {
+    color: #ffffff;
+    font-weight: 600;
+  }
+  /* Mention of a persona by name inside someone else's bubble prose, e.g. Chef saying
+     "I'll launch Léa next" - bold, uppercase, colored with that persona's own accent.
+     Shape: <span class="mention ROLE">Name</span> (ROLE = chef/lea/matt/nathan/sacha). */
+  .mention {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  .mention.chef { color: var(--chef-accent); }
+  .mention.lea { color: var(--lea-accent); }
+  .mention.matt { color: var(--matt-accent); }
+  .mention.nathan { color: var(--nathan-accent); }
+  .mention.sacha { color: var(--sacha-accent); }
   .name {
     font-size: 12px;
     color: var(--muted);
@@ -114,6 +166,111 @@
     border-radius: 4px;
     padding: 1px 5px;
     font-size: 0.9em;
+    font-family: "Cascadia Code", "SF Mono", Consolas, monospace;
+  }
+  .bubble pre {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    margin: 8px 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .bubble pre code {
+    background: none;
+    padding: 0;
+    font-size: 1em;
+  }
+
+  /* Callout box: a highlighted note inside a bubble. Variants: info / decision / rejected / success.
+     Shape:
+     <div class="callout VARIANT">
+       <span class="callout-title">ICON TITLE</span>
+       Body text, can include <strong>, <code>, lists...
+     </div> */
+  .callout {
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin: 8px 0;
+    border-left: 3px solid;
+    font-size: 13px;
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .callout:last-child {
+    margin-bottom: 0;
+  }
+  .callout .callout-title {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 3px;
+    letter-spacing: 0.01em;
+  }
+  .callout.info { border-color: var(--info-accent); }
+  .callout.info .callout-title { color: var(--info-accent); }
+  .callout.decision { border-color: var(--decision-accent); }
+  .callout.decision .callout-title { color: var(--decision-accent); }
+  .callout.rejected { border-color: var(--rejected-accent); }
+  .callout.rejected .callout-title { color: var(--rejected-accent); }
+  .callout.success { border-color: var(--success-accent); }
+  .callout.success .callout-title { color: var(--success-accent); }
+
+  /* Flow diagram: a vertical chain of steps, optionally branching into parallel boxes.
+     Shape:
+     <div class="diagram">
+       <div class="diagram-step">first step</div>
+       <div class="diagram-arrow">&darr;</div>
+       <div class="diagram-step highlight">key step</div>
+       <div class="diagram-arrow">&darr;</div>
+       <div class="diagram-branches">
+         <div class="diagram-branch">branch A</div>
+         <div class="diagram-branch">branch B</div>
+       </div>
+       <div class="diagram-arrow">&darr;</div>
+       <div class="diagram-step">last step</div>
+     </div>
+     Use "highlight" on the one step worth drawing the eye to (at most one or two per diagram). */
+  .diagram {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin: 10px 0;
+  }
+  .diagram-step {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    text-align: center;
+    max-width: 100%;
+  }
+  .diagram-step.highlight {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: #ffffff;
+    font-weight: 600;
+  }
+  .diagram-arrow {
+    font-size: 16px;
+    line-height: 1.2;
+    opacity: 0.6;
+  }
+  .diagram-branches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin: 2px 0;
+  }
+  .diagram-branch {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px dashed rgba(255, 255, 255, 0.25);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    text-align: center;
   }
 </style>
 </head>
@@ -146,6 +303,27 @@
     nathan | 💻  | Nathan| DEVELOPER
     sacha  | 🔍  | Sacha | REVIEWER
 
+  This dashboard is a mirror of the real conversation, not a separate summary: every bubble's
+  TEXT must carry the same substance as what was actually said there (nothing important left
+  out), and may add extra visual structure on top of it - that's the point of it being HTML.
+  Reach for real markup instead of a wall of plain text:
+    - <p> for paragraphs (bubbles no longer preserve raw newlines - a bare line break in the
+      source collapses like normal HTML; use <p> or <br> instead)
+    - <h4> for a short section heading inside a long bubble
+    - <ul>/<ol>/<li> for lists
+    - <strong> to bold a key term, <code> for inline code/identifiers
+    - <pre><code>...</code></pre> for a code/shell/log block
+    - .callout (variants: info / decision / rejected / success) to make one point in a bubble
+      stand out - e.g. a ruled-out alternative, a key constraint, a decision taken. Don't
+      overuse: a few per bubble at most.
+    - .diagram (with .diagram-step, .diagram-arrow, .diagram-branches > .diagram-branch) for a
+      flow/pipeline sketch instead of hand-drawn ASCII art - see the style block above for the
+      exact shape.
+    - .mention (ROLE = chef/lea/matt/nathan/sacha) whenever a bubble's prose names another
+      persona, e.g. Chef writing "I'll launch Léa next": <span class="mention lea">Léa</span>.
+      Renders bold, uppercase, in that persona's own accent color - this is markup inside the
+      HTML dashboard, unrelated to how persona names are written in the plain-text chat.
+
   Whenever a message mentions a file or a function/method, link it to open
   straight in VS Code at that spot, as plain HTML inside the bubble:
     <a href="vscode://file/ABSOLUTE_PATH:LINE:COL">relative/path.dart:LINE</a>
@@ -153,12 +331,25 @@
   LINE/COL point at the file/function itself, not line 1, when known.
   First click per browser shows a one-time "allow VS Code to open this link" prompt.
   -->
-  <!-- Example message block with a VS Code link in the bubble text:
+  <!-- Example message block mixing a VS Code link, a callout and a diagram:
   <div class="msg nathan">
     <div class="avatar nathan">💻</div>
     <div>
       <div class="name">Nathan <span class="role">DEVELOPER</span></div>
-      <div class="bubble">Added <code>getLedger</code> to <a href="vscode://file/c:/Users/bapti/dev/giftCardFrontend/lib/features/gift_cards/domain/repositories/gift_card_repository.dart:12:3">gift_card_repository.dart:12</a>.</div>
+      <div class="bubble">
+        <p>Added <code>getLedger</code> to <a href="vscode://file/c:/Users/bapti/dev/giftCardFrontend/lib/features/gift_cards/domain/repositories/gift_card_repository.dart:12:3">gift_card_repository.dart:12</a>.</p>
+        <div class="callout info">
+          <span class="callout-title">ℹ️ Note</span>
+          Returns <code>Either&lt;Failure, Ledger&gt;</code>, mapped in the data layer.
+        </div>
+        <div class="diagram">
+          <div class="diagram-step">UI calls <code>cubit.loadLedger()</code></div>
+          <div class="diagram-arrow">&darr;</div>
+          <div class="diagram-step highlight">Repository.getLedger()</div>
+          <div class="diagram-arrow">&darr;</div>
+          <div class="diagram-step">Dio GET /ledger &rarr; Either&lt;Failure, Ledger&gt;</div>
+        </div>
+      </div>
     </div>
   </div>
   -->
