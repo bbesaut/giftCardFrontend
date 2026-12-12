@@ -55,6 +55,7 @@ dev_dependencies:
   json_serializable: ^6.15.2
   bloc_test: ^10.0.0
   mocktail: ^1.0.5
+  flutter_launcher_icons: 0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -68,9 +69,9 @@ flutter:
   uses-material-design: true
 
   # To add assets to your application, add an assets section, like this:
-  # assets:
-  #   - images/a_dot_burr.jpeg
-  #   - images/a_dot_ham.jpeg
+  # Note: assets/icon/ masters are intentionally NOT declared here - nothing in
+  # lib/ loads them at runtime, flutter_launcher_icons reads them straight off
+  # disk via dart:io. Declaring them would bundle ~11MB of unused PNGs per build.
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

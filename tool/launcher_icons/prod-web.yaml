@@ -1,0 +1,24 @@
+# Docker/web-only launcher icon config for the "prod" environment.
+# Companion to tool/launcher_icons/prod.yaml (the full per-platform config
+# used by CI/desktop/mobile pipelines, which check out the whole repo). This
+# one exists only for the Dockerfile's web image build: its build context has
+# android/ios/windows/macos excluded by .dockerignore (web-only image), but
+# flutter_launcher_icons defaults `android`/`ios` to enabled unless explicitly
+# set to `false` (see CLAUDE.md's flutter_launcher_icons gotchas) - leaving
+# them on crashes the Docker build trying to patch files that were never
+# copied into the build context (e.g. android/app/src/main/AndroidManifest.xml).
+# `windows`/`macos` keys are omitted entirely (not just absent-but-false):
+# flutter_launcher_icons only generates those platforms when their config
+# block is present at all, so omitting them already skips them.
+# Deliberately NOT named `flutter_launcher_icons-*.yaml` at the repo root -
+# see CLAUDE.md's generated-files gotcha.
+# Generated files are NOT committed (see CLAUDE.md "Generated files are not
+# committed") - regenerate with:
+#   dart run flutter_launcher_icons -f tool/launcher_icons/prod-web.yaml
+flutter_launcher_icons:
+  image_path: "assets/icon/prod.png"
+  android: false
+  ios: false
+  web:
+    generate: true
+    image_path: "assets/icon/prod.png"

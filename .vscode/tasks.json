@@ -1,0 +1,21 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "flutter-launcher-icons-dev",
+      "type": "shell",
+      // flutter_launcher_icons doesn't create its iOS/macOS/Windows/web output directories (see
+      // CLAUDE.md) - they are gitignored and may not exist locally yet. Pinned to powershell.exe
+      // (always present on Windows) rather than relying on the developer's default integrated
+      // terminal profile, which may not understand `mkdir -p`.
+      "options": {
+        "shell": {
+          "executable": "powershell.exe",
+          "args": ["-NoProfile", "-Command"]
+        }
+      },
+      "command": "New-Item -ItemType Directory -Force -Path ios/Runner/Assets.xcassets/AppIcon.appiconset, macos/Runner/Assets.xcassets/AppIcon.appiconset, windows/runner/resources, web/icons | Out-Null; dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml",
+      "problemMatcher": []
+    }
+  ]
+}

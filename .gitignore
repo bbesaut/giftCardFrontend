@@ -36,6 +36,35 @@ launch.ps1
 /build/
 /coverage/
 
+# flutter_launcher_icons output: same category as *.g.dart/*.freezed.dart
+# above - generated, not committed, regenerated per environment right before
+# a build (dart run flutter_launcher_icons -f tool/launcher_icons/<env>.yaml).
+# Source masters are assets/icon/{dev,staging,prod}.png (tracked). Configs
+# intentionally live outside the repo root (not flutter_launcher_icons-<env>.yaml)
+# so the package's flavor auto-detection never kicks in - see CLAUDE.md.
+android/app/src/main/res/mipmap-*/ic_launcher.png
+ios/Runner/Assets.xcassets/AppIcon.appiconset/
+# Only the generated images are ignored here, not Contents.json: unlike iOS,
+# flutter_launcher_icons' macOS generator (macos_icon_generator.dart,
+# validateRequirements()) requires Contents.json to already exist and only
+# rewrites its "images" array in place - same reasoning as web/manifest.json
+# below. Tracking it is also what keeps this directory alive on a fresh
+# checkout, since an empty gitignored directory isn't created by git at all.
+macos/Runner/Assets.xcassets/AppIcon.appiconset/*.png
+windows/runner/resources/app_icon.ico
+# flutter_launcher_icons has no Linux support at all, so this one is copied by
+# hand (plain `cp`, see CI/release workflows and installer/linux/build-deb.sh)
+# from the same assets/icon/<env>.png masters, right before a Linux build.
+linux/runner/resources/app_icon.png
+web/favicon.png
+web/icons/*.png
+# NOTE: web/manifest.json is also rewritten in place by the tool - the icons
+# array is unconditionally regenerated every run (currently a no-op diff only
+# because the list happens to be identical today), and background_color/
+# theme_color are only touched if set in the config - but it's left tracked,
+# not ignored, since it mixes generated icon references with hand-authored
+# PWA metadata (name, colors, etc.).
+
 # Symbolication related
 app.*.symbols
 

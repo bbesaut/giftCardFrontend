@@ -96,16 +96,40 @@ jobs:
       - name: Generate code
         run: dart run build_runner build
 
+      # flutter_launcher_icons doesn't create its iOS/macOS/Windows/web output directories (see
+      # CLAUDE.md) - they are gitignored and don't exist on a fresh checkout. Explicit
+      # `shell: bash` because this step also runs on windows-latest, where a plain `run:`
+      # defaults to pwsh and `mkdir -p` isn't valid there - Git Bash is preinstalled there.
+      - name: Create icon output directories
+        shell: bash
+        run: mkdir -p ios/Runner/Assets.xcassets/AppIcon.appiconset macos/Runner/Assets.xcassets/AppIcon.appiconset windows/runner/resources web/icons
+
+      # Icon outputs are gitignored, regenerated right before each build (see CLAUDE.md). Runs
+      # once per matrix target, right before that target's build below.
+      - name: Generate app icons
+        run: dart run flutter_launcher_icons -f tool/launcher_icons/prod.yaml
+
+      # linux/runner/resources is gitignored/untracked too - flutter_launcher_icons has no Linux
+      # support (see CLAUDE.md) so nothing else creates it before the copy below.
+      - name: Create linux icon directory
+        if: matrix.target == 'linux'
+        run: mkdir -p linux/runner/resources
+
+      # flutter_launcher_icons has no Linux support (see CLAUDE.md) - copied by hand instead.
+      - name: Generate app icon (linux)
+        if: matrix.target == 'linux'
+        run: cp assets/icon/prod.png linux/runner/resources/app_icon.png
+
       - name: Build ${{ matrix.target }}
         if: matrix.target != 'android'
         shell: bash
-        run: flutter build ${{ matrix.target }} --release --dart-define=API_BASE_URL="${API_BASE_URL}"
+        run: flutter build ${{ matrix.target }} --release --dart-define=API_BASE_URL="${API_BASE_URL}" --dart-define=ENVIRONMENT=prod
 
       # Signed with the debug keys for now (see android/app/build.gradle.kts): installable for
       # manual testing, not for the Play Store. Real signing comes later.
       - name: Build android
         if: matrix.target == 'android'
-        run: flutter build apk --release --dart-define=API_BASE_URL="${API_BASE_URL}"
+        run: flutter build apk --release --dart-define=API_BASE_URL="${API_BASE_URL}" --dart-define=ENVIRONMENT=prod
 
       # Unsigned packages for now. Code signing is a separate, later step.
       # The same script runs in CI on every pull request, so a broken installer is caught before a release.
