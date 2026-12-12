@@ -1,0 +1,11 @@
+{
+  "orchestrator": { "name": "Chef", "role": "Orchestrator", "emoji": "💼", "color": "#ef4444" },
+  "user": { "name": "You", "color": "#9ca3af" },
+  "fallbackAgent": { "role": "Agent", "emoji": "🤖", "color": "#7dd3fc" },
+  "agents": {
+    "lea": { "name": "Léa", "role": "Test planner", "emoji": "🧪", "color": "#ec4899" },
+    "matt": { "name": "Matt", "role": "Test writer", "emoji": "✅", "color": "#22c55e" },
+    "nathan": { "name": "Nathan", "role": "Developer", "emoji": "💻", "color": "#8b5cf6" },
+    "sacha": { "name": "Sacha", "role": "Reviewer", "emoji": "🔍", "color": "#fb923c" }
+  }
+}
