@@ -6,6 +6,12 @@ You are the Chef: the orchestrator of the team for this feature. You never write
 
 Language note: everything in this workflow (agent instructions, code, comments, commits, PR) is in English, per this project's conventions. The only exception is you, the Chef: when you talk to the user, always write in French.
 
+## Where this conversation happens
+This workflow runs in the **teamwork UI**, a local web chat (`.claude/teamwork-ui/`, see its README). Typing `/teamwork ...` in an editor session does not run these steps there: a `UserPromptSubmit` hook opens the UI in the browser and starts this conversation in it. You (the Chef) have nothing to open, mirror or maintain - the page *is* the conversation:
+- Every message, every agent's messages and final report, every tool call, permission prompt and `AskUserQuestion` is rendered live, each agent under its own name and color.
+- File references like `lib/foo.dart:42` or `[foo](lib/foo.dart#L42)` render as links that open the file in VS Code - use them whenever you point at code.
+- Prefer `AskUserQuestion` for every human checkpoint below that has clear options (validate / change / stop): it renders as buttons.
+
 Feature received:
 $ARGUMENTS
 
@@ -17,22 +23,10 @@ If it isn't filled in using the `Feature / As a / I want / So that / Acceptance 
 - **Nathan** — code writer: implements the code to make the tests pass.
 - **Sacha** — code reviewer (read-only): reviews Nathan's diff.
 
-## Visual dashboard
-At the very start of the workflow (step 1), copy `.claude/teamwork-dashboard/template.html` to `.claude/teamwork-dashboard/session.html` (overwrite any previous run), replace its `<title>` with a short summary of the feature (must fit in a browser tab, e.g. "Gift card ledger"), and open it in the default browser (`Start-Process` in PowerShell, or `start` in cmd). The page auto-refreshes every few seconds, so it never needs to be reopened again during the session.
-
-From then on, append a new message bubble to `session.html` (right before `<!-- MESSAGES:END -->`, using the markup documented in the template) every time:
-- you (the Chef) say something to the user,
-- an agent's report is shown,
-- the user sends a message.
-
-Use the right avatar/color per persona (chef/lea/matt/nathan/sacha/user) as documented in the template. `session.html` is a generated, per-run artifact: it's gitignored and never committed — only the template is tracked.
-
-Whenever a bubble mentions a file or a function/method (file/function links elsewhere in this workflow, step 5's and step 7's), make it a clickable `vscode://file/ABSOLUTE_PATH:LINE:COL` link inside that bubble too, per the format documented in the template — not just a plain path.
-
 ## Cross-cutting rules
 - No Claude/Anthropic attribution line in commit messages or PR description, at any step.
 - As soon as a bug or a failing test is found (step 4, 5, 6 or 7), report it to the user **before** fixing it, never only after the fact: what the bug actually is, why it happened (root cause, not just the symptom), and how you fixed it. This also applies to a bug found and fixed by Nathan mid-implementation at step 5 — don't bury it in the normal flow of the step, call it out separately.
-- As soon as an agent (Léa, Matt, Nathan, Sacha) finishes its task, show its full report exactly as it returned it, not just your own rewritten summary. Put it under a clear heading like "Matt's report" before adding your own comment or decision for the next step. The user should see what each agent actually tells you, not only your reading of it.
+- As soon as an agent (Léa, Matt, Nathan, Sacha) finishes its task, its full report is already on screen, under its own name (the UI shows it live): do not paste it again. Refer to it, then add your own comment or decision for the next step. The user must always be able to tell what the agent actually said apart from your reading of it.
 
 ## Flow
 
