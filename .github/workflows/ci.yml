@@ -45,8 +45,13 @@ jobs:
       - name: Run tests
         run: flutter test --coverage
 
+      # Icon outputs are gitignored, regenerated right before each build (see CLAUDE.md). Not a
+      # real deploy, just a quality gate: dev config is fine.
+      - name: Generate app icons
+        run: dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml
+
       - name: Build web
-        run: flutter build web --release
+        run: flutter build web --release --dart-define=ENVIRONMENT=dev
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
@@ -150,8 +155,13 @@ jobs:
       - name: Generate code
         run: dart run build_runner build
 
+      # Icon outputs are gitignored, regenerated right before each build (see CLAUDE.md). Not a
+      # real deploy, just a quality gate: dev config is fine.
+      - name: Generate app icons
+        run: dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml
+
       - name: Build ${{ matrix.target }}
-        run: flutter build ${{ matrix.target }} --release
+        run: flutter build ${{ matrix.target }} --release --dart-define=ENVIRONMENT=dev
 
       # Proves the installer still builds. The throwaway version is never published (see release.yml).
       - name: Build installer (windows)
@@ -204,10 +214,15 @@ jobs:
       - name: Generate code
         run: dart run build_runner build
 
+      # Icon outputs are gitignored, regenerated right before each build (see CLAUDE.md). Not a
+      # real deploy, just a quality gate: dev config is fine.
+      - name: Generate app icons
+        run: dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml
+
       # Signed with the debug keys for now (see android/app/build.gradle.kts): installable for
       # manual testing, not for the Play Store. Real signing comes later.
       - name: Build APK
-        run: flutter build apk --release
+        run: flutter build apk --release --dart-define=ENVIRONMENT=dev
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

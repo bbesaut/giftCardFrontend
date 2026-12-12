@@ -7,6 +7,8 @@ FROM debian:bookworm-slim AS build
 ARG FLUTTER_VERSION=3.47.7
 # Backend base URL baked into the bundle at build time (public by nature, never put a secret here).
 ARG API_BASE_URL
+# This Dockerfile is only ever used for the real production Render deploy, hence the default.
+ARG ENVIRONMENT=prod
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git curl unzip xz-utils ca-certificates \
@@ -33,7 +35,9 @@ RUN flutter pub get
 COPY . .
 # *.freezed.dart / *.g.dart are generated, not committed (see CLAUDE.md).
 RUN dart run build_runner build
-RUN flutter build web --release --dart-define=API_BASE_URL=${API_BASE_URL}
+# Icon outputs are gitignored, regenerated right before each build (see CLAUDE.md).
+RUN dart run flutter_launcher_icons -f tool/launcher_icons/${ENVIRONMENT}.yaml
+RUN flutter build web --release --dart-define=API_BASE_URL=${API_BASE_URL} --dart-define=ENVIRONMENT=${ENVIRONMENT}
 
 # ---- Runtime stage: static files served by nginx, as a non-root user ----
 FROM nginxinc/nginx-unprivileged:stable-alpine AS runtime

@@ -59,9 +59,13 @@ jobs:
       - name: Generate code
         run: dart run build_runner build
 
+      # Icon outputs are gitignored, regenerated right before each build (see CLAUDE.md).
+      - name: Generate app icons
+        run: dart run flutter_launcher_icons -f tool/launcher_icons/staging.yaml
+
       - name: Build ${{ matrix.target }} (staging)
         shell: bash
-        run: flutter build ${{ matrix.target }} --release --dart-define=API_BASE_URL="${API_BASE_URL}"
+        run: flutter build ${{ matrix.target }} --release --dart-define=API_BASE_URL="${API_BASE_URL}" --dart-define=ENVIRONMENT=staging
 
       # "0.0.0-staging" rather than the bare word "staging": dpkg-deb requires the Version
       # field in DEBIAN/control to start with a digit (see installer/linux/build-deb.sh).

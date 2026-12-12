@@ -96,16 +96,21 @@ jobs:
       - name: Generate code
         run: dart run build_runner build
 
+      # Icon outputs are gitignored, regenerated right before each build (see CLAUDE.md). Runs
+      # once per matrix target, right before that target's build below.
+      - name: Generate app icons
+        run: dart run flutter_launcher_icons -f tool/launcher_icons/prod.yaml
+
       - name: Build ${{ matrix.target }}
         if: matrix.target != 'android'
         shell: bash
-        run: flutter build ${{ matrix.target }} --release --dart-define=API_BASE_URL="${API_BASE_URL}"
+        run: flutter build ${{ matrix.target }} --release --dart-define=API_BASE_URL="${API_BASE_URL}" --dart-define=ENVIRONMENT=prod
 
       # Signed with the debug keys for now (see android/app/build.gradle.kts): installable for
       # manual testing, not for the Play Store. Real signing comes later.
       - name: Build android
         if: matrix.target == 'android'
-        run: flutter build apk --release --dart-define=API_BASE_URL="${API_BASE_URL}"
+        run: flutter build apk --release --dart-define=API_BASE_URL="${API_BASE_URL}" --dart-define=ENVIRONMENT=prod
 
       # Unsigned packages for now. Code signing is a separate, later step.
       # The same script runs in CI on every pull request, so a broken installer is caught before a release.
