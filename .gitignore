@@ -44,7 +44,13 @@ launch.ps1
 # so the package's flavor auto-detection never kicks in - see CLAUDE.md.
 android/app/src/main/res/mipmap-*/ic_launcher.png
 ios/Runner/Assets.xcassets/AppIcon.appiconset/
-macos/Runner/Assets.xcassets/AppIcon.appiconset/
+# Only the generated images are ignored here, not Contents.json: unlike iOS,
+# flutter_launcher_icons' macOS generator (macos_icon_generator.dart,
+# validateRequirements()) requires Contents.json to already exist and only
+# rewrites its "images" array in place - same reasoning as web/manifest.json
+# below. Tracking it is also what keeps this directory alive on a fresh
+# checkout, since an empty gitignored directory isn't created by git at all.
+macos/Runner/Assets.xcassets/AppIcon.appiconset/*.png
 windows/runner/resources/app_icon.ico
 # flutter_launcher_icons has no Linux support at all, so this one is copied by
 # hand (plain `cp`, see CI/release workflows and installer/linux/build-deb.sh)

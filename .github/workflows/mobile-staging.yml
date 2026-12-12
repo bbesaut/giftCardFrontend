@@ -43,6 +43,12 @@ jobs:
       - name: Generate code
         run: dart run build_runner build
 
+      # flutter_launcher_icons doesn't create its iOS/macOS/Windows/web output directories (see
+      # CLAUDE.md) - they are gitignored and don't exist on a fresh checkout. The same single
+      # invocation below writes all 5 platforms regardless of this job only building Android.
+      - name: Create icon output directories
+        run: mkdir -p ios/Runner/Assets.xcassets/AppIcon.appiconset macos/Runner/Assets.xcassets/AppIcon.appiconset windows/runner/resources web/icons
+
       # Icon outputs are gitignored, regenerated right before each build (see CLAUDE.md).
       - name: Generate app icons
         run: dart run flutter_launcher_icons -f tool/launcher_icons/staging.yaml

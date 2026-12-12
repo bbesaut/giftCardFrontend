@@ -48,6 +48,7 @@ Code reads them through `AppConfig` (`lib/core/config/app_config.dart`), never w
 Launcher icons are generated, not committed (same policy as `*.g.dart`/`*.freezed.dart` - see `CLAUDE.md`). Before building for a given environment, regenerate them from the matching source master in `assets/icon/`:
 
 ```bash
+mkdir -p ios/Runner/Assets.xcassets/AppIcon.appiconset macos/Runner/Assets.xcassets/AppIcon.appiconset windows/runner/resources web/icons  # these are gitignored, create them first
 dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml       # or staging.yaml / prod.yaml
 ```
 
@@ -62,6 +63,7 @@ Each command below runs against the `dev` environment, so it's preceded by the s
 The backend's CORS allowlist only accepts the exact origin `https://localhost:4200` (see the backend's dev profile): run the web target on that port, over HTTPS, with a [mkcert](https://github.com/FiloSottile/mkcert) certificate, or every API call fails CORS. `certs/` is gitignored — generate `dev-cert.pem`/`dev-key.pem` yourself (see the backend repo's "Dev HTTPS" section) before your first run.
 
 ```bash
+mkdir -p ios/Runner/Assets.xcassets/AppIcon.appiconset macos/Runner/Assets.xcassets/AppIcon.appiconset windows/runner/resources web/icons  # these are gitignored, create them first
 dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml
 fvm flutter run -d chrome --web-port 4200 --web-tls-cert-path certs/dev-cert.pem --web-tls-cert-key-path certs/dev-key.pem --dart-define-from-file=config/dev.json
 ```
@@ -73,6 +75,7 @@ In VS Code, the launch configuration `gift_card_front (dev, chrome)` does the sa
 No browser involved, so no CORS and no certificate to set up:
 
 ```bash
+mkdir -p ios/Runner/Assets.xcassets/AppIcon.appiconset macos/Runner/Assets.xcassets/AppIcon.appiconset windows/runner/resources web/icons  # these are gitignored, create them first
 dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml
 fvm flutter run -d windows --dart-define-from-file=config/dev.json   # or -d macos / -d linux, on the matching OS
 ```
@@ -82,6 +85,7 @@ On Windows, building a plugin with native code (e.g. `flutter_secure_storage`) n
 ### Android
 
 ```bash
+mkdir -p ios/Runner/Assets.xcassets/AppIcon.appiconset macos/Runner/Assets.xcassets/AppIcon.appiconset windows/runner/resources web/icons  # these are gitignored, create them first
 dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml
 fvm flutter devices                                                   # find the emulator/device id
 fvm flutter run -d <device-id> --dart-define-from-file=config/dev.json
@@ -96,6 +100,7 @@ fvm flutter pub get                                      # 1. Install dependenci
 fvm dart format --output=none --set-exit-if-changed .    # 2. Formatting check (does not modify files)
 fvm flutter analyze --fatal-infos                        # 3. Static analysis (infos fail the build too)
 fvm flutter test --coverage                              # 4. Tests, writes coverage/lcov.info
+mkdir -p ios/Runner/Assets.xcassets/AppIcon.appiconset macos/Runner/Assets.xcassets/AppIcon.appiconset windows/runner/resources web/icons  # 5a. These are gitignored, create them first
 dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml  # 5. Regenerate the (dev) app icon - see "App icon" below
 fvm flutter build web --release --dart-define=ENVIRONMENT=dev    # 6. Production build must compile
 ```
@@ -114,7 +119,9 @@ A `SAST` job sends the code and the coverage report to [SonarQube Cloud](https:/
 A third CI job, `Desktop build`, compiles the app on each desktop OS (one runner per OS, because Flutter cannot cross-compile desktop targets). Locally, only your own OS can be built:
 
 ```bash
+mkdir -p ios/Runner/Assets.xcassets/AppIcon.appiconset macos/Runner/Assets.xcassets/AppIcon.appiconset windows/runner/resources web/icons  # 9a. These are gitignored, create them first
 dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml    # 9. Regenerate the (dev) app icon, same as step 5
+mkdir -p linux/runner/resources                                    #    Linux only - also gitignored, create it before the copy below
 cp assets/icon/dev.png linux/runner/resources/app_icon.png         #    Linux only - flutter_launcher_icons doesn't cover it, see CLAUDE.md
 fvm flutter build windows --release --dart-define=ENVIRONMENT=dev  # 10. On Windows (needs Visual Studio with "Desktop development with C++")
 fvm flutter build macos --release --dart-define=ENVIRONMENT=dev    #     On macOS (needs Xcode)

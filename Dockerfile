@@ -35,6 +35,9 @@ RUN flutter pub get
 COPY . .
 # *.freezed.dart / *.g.dart are generated, not committed (see CLAUDE.md).
 RUN dart run build_runner build
+# flutter_launcher_icons doesn't create its iOS/macOS/Windows/web output directories (see
+# CLAUDE.md) - they are gitignored and don't exist on a fresh checkout.
+RUN mkdir -p ios/Runner/Assets.xcassets/AppIcon.appiconset macos/Runner/Assets.xcassets/AppIcon.appiconset windows/runner/resources web/icons
 # Icon outputs are gitignored, regenerated right before each build (see CLAUDE.md).
 RUN dart run flutter_launcher_icons -f tool/launcher_icons/${ENVIRONMENT}.yaml
 RUN flutter build web --release --dart-define=API_BASE_URL=${API_BASE_URL} --dart-define=ENVIRONMENT=${ENVIRONMENT}

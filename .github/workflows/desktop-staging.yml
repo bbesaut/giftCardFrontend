@@ -59,9 +59,23 @@ jobs:
       - name: Generate code
         run: dart run build_runner build
 
+      # flutter_launcher_icons doesn't create its iOS/macOS/Windows/web output directories (see
+      # CLAUDE.md) - they are gitignored and don't exist on a fresh checkout. Explicit
+      # `shell: bash` because this step also runs on windows-latest, where a plain `run:`
+      # defaults to pwsh and `mkdir -p` isn't valid there - Git Bash is preinstalled there.
+      - name: Create icon output directories
+        shell: bash
+        run: mkdir -p ios/Runner/Assets.xcassets/AppIcon.appiconset macos/Runner/Assets.xcassets/AppIcon.appiconset windows/runner/resources web/icons
+
       # Icon outputs are gitignored, regenerated right before each build (see CLAUDE.md).
       - name: Generate app icons
         run: dart run flutter_launcher_icons -f tool/launcher_icons/staging.yaml
+
+      # linux/runner/resources is gitignored/untracked too - flutter_launcher_icons has no Linux
+      # support (see CLAUDE.md) so nothing else creates it before the copy below.
+      - name: Create linux icon directory
+        if: matrix.target == 'linux'
+        run: mkdir -p linux/runner/resources
 
       # flutter_launcher_icons has no Linux support (see CLAUDE.md) - copied by hand instead.
       - name: Generate app icon (linux)
