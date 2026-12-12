@@ -36,6 +36,23 @@ launch.ps1
 /build/
 /coverage/
 
+# flutter_launcher_icons output: same category as *.g.dart/*.freezed.dart
+# above - generated, not committed, regenerated per environment right before
+# a build (dart run flutter_launcher_icons -f tool/launcher_icons/<env>.yaml).
+# Source masters are assets/icon/{dev,staging,prod}.png (tracked). Configs
+# intentionally live outside the repo root (not flutter_launcher_icons-<env>.yaml)
+# so the package's flavor auto-detection never kicks in - see CLAUDE.md.
+android/app/src/main/res/mipmap-*/ic_launcher.png
+ios/Runner/Assets.xcassets/AppIcon.appiconset/
+macos/Runner/Assets.xcassets/AppIcon.appiconset/
+windows/runner/resources/app_icon.ico
+web/favicon.png
+web/icons/*.png
+# NOTE: web/manifest.json is also rewritten in place by the tool (it only
+# touches the trailing newline unless background_color/theme_color are set
+# in the config) but it's left tracked, not ignored - it mixes generated
+# icon references with hand-authored PWA metadata (name, colors, etc.).
+
 # Symbolication related
 app.*.symbols
 
