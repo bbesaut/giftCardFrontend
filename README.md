@@ -39,8 +39,19 @@ Settings are compile-time values (Flutter apps cannot read a `.env` at runtime),
 | Key | Meaning | Default |
 |---|---|---|
 | `API_BASE_URL` | Backend base URL, no trailing slash | `https://localhost:8080` |
+| `ENVIRONMENT` | Build target (`dev`/`staging`/`prod`); drives which app icon is baked into the build | `dev` |
 
 Code reads them through `AppConfig` (`lib/core/config/app_config.dart`), never with `String.fromEnvironment` directly. In production the value comes from the Render service environment (passed to the Docker build as `API_BASE_URL`).
+
+### App icon
+
+Launcher icons are generated, not committed (same policy as `*.g.dart`/`*.freezed.dart` - see `CLAUDE.md`). Before building for a given environment, regenerate them from the matching source master in `assets/icon/`:
+
+```bash
+dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml       # or staging.yaml / prod.yaml
+```
+
+Run this right after `fvm flutter pub get`, before `fvm flutter build ...` or `fvm flutter run ...` with the matching `ENVIRONMENT` define.
 
 ## Run
 
