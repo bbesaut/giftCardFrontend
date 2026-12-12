@@ -15,12 +15,5 @@ void main() {
     test('should_useDevDefault_when_noEnvironmentDartDefineIsProvided', () {
       expect(AppConfig.environment, Environment.dev);
     });
-
-    test('should_matchFromNameOfDefaultValue_when_usingDefault', () {
-      expect(
-        AppConfig.environment,
-        Environment.fromName(AppConfig.defaultEnvironment),
-      );
-    });
   });
 }

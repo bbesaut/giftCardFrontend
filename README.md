@@ -55,21 +55,25 @@ Run this right after `fvm flutter pub get`, before `fvm flutter build ...` or `f
 
 ## Run
 
+Each command below runs against the `dev` environment, so it's preceded by the same launcher-icons regen command as the "App icon" section above - skip it if you already ran it for this environment.
+
 ### Web
 
 The backend's CORS allowlist only accepts the exact origin `https://localhost:4200` (see the backend's dev profile): run the web target on that port, over HTTPS, with a [mkcert](https://github.com/FiloSottile/mkcert) certificate, or every API call fails CORS. `certs/` is gitignored — generate `dev-cert.pem`/`dev-key.pem` yourself (see the backend repo's "Dev HTTPS" section) before your first run.
 
 ```bash
+dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml
 fvm flutter run -d chrome --web-port 4200 --web-tls-cert-path certs/dev-cert.pem --web-tls-cert-key-path certs/dev-key.pem --dart-define-from-file=config/dev.json
 ```
 
-In VS Code, the launch configuration `gift_card_front (dev, chrome)` does the same.
+In VS Code, the launch configuration `gift_card_front (dev, chrome)` does the same - its `preLaunchTask` (`.vscode/tasks.json`) runs the icon regen automatically before launch.
 
 ### Desktop
 
 No browser involved, so no CORS and no certificate to set up:
 
 ```bash
+dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml
 fvm flutter run -d windows --dart-define-from-file=config/dev.json   # or -d macos / -d linux, on the matching OS
 ```
 
@@ -78,6 +82,7 @@ On Windows, building a plugin with native code (e.g. `flutter_secure_storage`) n
 ### Android
 
 ```bash
+dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml
 fvm flutter devices                                                   # find the emulator/device id
 fvm flutter run -d <device-id> --dart-define-from-file=config/dev.json
 ```
