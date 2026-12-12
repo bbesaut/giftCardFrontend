@@ -97,6 +97,14 @@ install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   COMPONENT Runtime)
 
+# Window icon: flutter_launcher_icons has no Linux support, so this file is
+# copied by hand from assets/icon/<env>.png to runner/resources/app_icon.png
+# right before the build (gitignored, regenerated per environment - see
+# .gitignore). Installed next to icudtl.dat/flutter_assets above so
+# my_application.cc can find it at runtime as "<executable_dir>/data/app_icon.png".
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/runner/resources/app_icon.png"
+  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)
+
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 

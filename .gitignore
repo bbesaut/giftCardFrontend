@@ -46,6 +46,10 @@ android/app/src/main/res/mipmap-*/ic_launcher.png
 ios/Runner/Assets.xcassets/AppIcon.appiconset/
 macos/Runner/Assets.xcassets/AppIcon.appiconset/
 windows/runner/resources/app_icon.ico
+# flutter_launcher_icons has no Linux support at all, so this one is copied by
+# hand (plain `cp`, see CI/release workflows and installer/linux/build-deb.sh)
+# from the same assets/icon/<env>.png masters, right before a Linux build.
+linux/runner/resources/app_icon.png
 web/favicon.png
 web/icons/*.png
 # NOTE: web/manifest.json is also rewritten in place by the tool (it only

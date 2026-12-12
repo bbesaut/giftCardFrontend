@@ -63,6 +63,11 @@ jobs:
       - name: Generate app icons
         run: dart run flutter_launcher_icons -f tool/launcher_icons/staging.yaml
 
+      # flutter_launcher_icons has no Linux support (see CLAUDE.md) - copied by hand instead.
+      - name: Generate app icon (linux)
+        if: matrix.target == 'linux'
+        run: cp assets/icon/staging.png linux/runner/resources/app_icon.png
+
       - name: Build ${{ matrix.target }} (staging)
         shell: bash
         run: flutter build ${{ matrix.target }} --release --dart-define=API_BASE_URL="${API_BASE_URL}" --dart-define=ENVIRONMENT=staging
