@@ -1,0 +1,14 @@
+{
+  "name": "teamwork-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local web chat that drives Claude Code with your own login: one page per session, one color per agent.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js --open",
+    "test": "node --test test/"
+  }
+}

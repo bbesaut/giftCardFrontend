@@ -96,4 +96,7 @@ gift-card-front_*
 # Teamwork dashboard: generated per run, template stays tracked
 .claude/teamwork-dashboard/session.html
 
+# Teamwork UI: local session history (conversations, tool output), never committed
+.claude/teamwork-ui/data/
+
 HELP.md

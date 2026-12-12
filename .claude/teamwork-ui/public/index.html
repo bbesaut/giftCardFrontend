@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teamwork</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/markdown.js" defer></script>
+  <script src="/assets/attention.js" defer></script>
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">◆</span> Teamwork</div>
+      <a class="new-session" href="/">+ New session</a>
+      <nav class="session-list" id="session-list" aria-label="Sessions"></nav>
+    </aside>
+
+    <main class="main">
+      <!-- Start screen: shown on / -->
+      <section class="start" id="start-view" hidden>
+        <form class="start-card" id="start-form">
+          <h1>New session</h1>
+          <p class="muted">Runs Claude Code in the repository below, using your own Claude login.</p>
+          <label>Repository
+            <input id="start-cwd" name="cwd" autocomplete="off" spellcheck="false" required>
+          </label>
+          <label>First message
+            <textarea id="start-prompt" name="prompt" rows="8" spellcheck="false" required>/teamwork </textarea>
+          </label>
+          <div class="start-row">
+            <label class="inline">Permissions
+              <select id="start-mode" name="mode">
+                <option value="default">Ask before acting</option>
+                <option value="acceptEdits">Auto-accept edits</option>
+                <option value="plan">Plan only</option>
+              </select>
+            </label>
+            <button type="submit" class="primary">Start</button>
+          </div>
+          <p class="form-error" id="start-error" hidden></p>
+        </form>
+      </section>
+
+      <!-- Chat screen: shown on /s/<id> -->
+      <section class="chat" id="chat-view" hidden>
+        <header class="chat-header">
+          <div class="chat-title">
+            <h1 id="chat-title">Session</h1>
+            <span class="chat-repo" id="chat-repo"></span>
+          </div>
+          <div class="chat-controls">
+            <div class="quota" id="quota" hidden>
+              <span class="quota-item" id="quota-5h"><span class="quota-label">5h</span><span class="meter"><span></span></span><span class="quota-value"></span></span>
+              <span class="quota-item" id="quota-7d"><span class="quota-label">7d</span><span class="meter"><span></span></span><span class="quota-value"></span></span>
+            </div>
+            <select id="mode-select" title="Permission mode">
+              <option value="default">Ask before acting</option>
+              <option value="acceptEdits">Auto-accept edits</option>
+              <option value="plan">Plan only</option>
+            </select>
+            <button type="button" class="icon-button" id="notify-toggle">🔔</button>
+            <span class="status-pill" id="status-pill" data-status="offline">offline</span>
+            <button type="button" class="danger" id="stop-button" hidden>■ Stop</button>
+          </div>
+        </header>
+
+        <div class="timeline-scroll" id="timeline-scroll">
+          <div class="timeline" id="timeline"></div>
+          <div class="working" id="working-indicator" hidden><span class="dots"><i></i><i></i><i></i></span> <span id="working-text">Working…</span></div>
+        </div>
+        <button type="button" class="jump" id="jump-button" hidden>↓ New messages</button>
+
+        <form class="composer" id="composer">
+          <textarea id="composer-input" rows="1" placeholder="Message… (Enter to send, Shift+Enter for a new line)" spellcheck="false"></textarea>
+          <button type="submit" class="primary" id="send-button">Send</button>
+        </form>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
