@@ -92,11 +92,12 @@ fvm flutter run -d <device-id> --dart-define-from-file=config/dev.json
 Run these commands **in this order** before opening a pull request. They are exactly the steps of the CI job `Quality gate` (`.github/workflows/ci.yml`), cheapest first, so a failure shows up as early as possible.
 
 ```bash
-fvm flutter pub get                                    # 1. Install dependencies
-fvm dart format --output=none --set-exit-if-changed .  # 2. Formatting check (does not modify files)
-fvm flutter analyze --fatal-infos                      # 3. Static analysis (infos fail the build too)
-fvm flutter test --coverage                            # 4. Tests, writes coverage/lcov.info
-fvm flutter build web --release                        # 5. Production build must compile
+fvm flutter pub get                                      # 1. Install dependencies
+fvm dart format --output=none --set-exit-if-changed .    # 2. Formatting check (does not modify files)
+fvm flutter analyze --fatal-infos                        # 3. Static analysis (infos fail the build too)
+fvm flutter test --coverage                              # 4. Tests, writes coverage/lcov.info
+dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml  # 5. Regenerate the (dev) app icon - see "App icon" below
+fvm flutter build web --release --dart-define=ENVIRONMENT=dev    # 6. Production build must compile
 ```
 
 To fix formatting instead of only checking it: `fvm dart format .`
@@ -104,8 +105,8 @@ To fix formatting instead of only checking it: `fvm dart format .`
 The CI also runs a second job, `Docker image` (requires Docker), in parallel with the quality gate:
 
 ```bash
-docker build --build-arg API_BASE_URL=https://api.example.invalid -t gift-card-front:local .  # 6. Production image builds
-docker run --rm -e PORT=8080 -p 8080:8080 gift-card-front:local                                # 7. Serve it, then open http://localhost:8080 (health: /healthz)
+docker build --build-arg API_BASE_URL=https://api.example.invalid -t gift-card-front:local .  # 7. Production image builds
+docker run --rm -e PORT=8080 -p 8080:8080 gift-card-front:local                                # 8. Serve it, then open http://localhost:8080 (health: /healthz)
 ```
 
 A `SAST` job sends the code and the coverage report to [SonarQube Cloud](https://sonarcloud.io) (bugs, vulnerabilities, code smells, secrets) and fails when its quality gate fails. It runs only in CI (it needs the `SONAR_TOKEN` secret). Results: the project page on SonarQube Cloud, and the quality gate comment on each pull request.
@@ -113,16 +114,18 @@ A `SAST` job sends the code and the coverage report to [SonarQube Cloud](https:/
 A third CI job, `Desktop build`, compiles the app on each desktop OS (one runner per OS, because Flutter cannot cross-compile desktop targets). Locally, only your own OS can be built:
 
 ```bash
-fvm flutter build windows --release  # 8. On Windows (needs Visual Studio with "Desktop development with C++")
-fvm flutter build macos --release    #    On macOS (needs Xcode)
-fvm flutter build linux --release    #    On Linux (needs clang, cmake, ninja, pkg-config, libgtk-3-dev)
+dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml    # 9. Regenerate the (dev) app icon, same as step 5
+cp assets/icon/dev.png linux/runner/resources/app_icon.png         #    Linux only - flutter_launcher_icons doesn't cover it, see CLAUDE.md
+fvm flutter build windows --release --dart-define=ENVIRONMENT=dev  # 10. On Windows (needs Visual Studio with "Desktop development with C++")
+fvm flutter build macos --release --dart-define=ENVIRONMENT=dev    #     On macOS (needs Xcode)
+fvm flutter build linux --release --dart-define=ENVIRONMENT=dev    #     On Linux (needs clang, cmake, ninja, pkg-config, libgtk-3-dev)
 ```
 
 On Windows, the same job then builds the installer with [Inno Setup](https://jrsoftware.org/isinfo.php) and smoke tests it (silent install, checks, silent uninstall). Install Inno Setup once (`winget install --id JRSoftware.InnoSetup -e`), then:
 
 ```powershell
-./installer/windows/build-installer.ps1 -Version 0.0.0-local  # 9. Writes gift-card-front-0.0.0-local-windows-x64-setup.exe at the repo root
-./installer/windows/test-installer.ps1 -Version 0.0.0-local   # 10. Installs for the current user in a temp folder, checks, uninstalls
+./installer/windows/build-installer.ps1 -Version 0.0.0-local  # 11. Writes gift-card-front-0.0.0-local-windows-x64-setup.exe at the repo root
+./installer/windows/test-installer.ps1 -Version 0.0.0-local   # 12. Installs for the current user in a temp folder, checks, uninstalls
 ```
 
 The installer script is `installer/windows/setup.iss`. Its `AppId` identifies the app to Windows across versions: never change it.
@@ -130,9 +133,9 @@ The installer script is `installer/windows/setup.iss`. Its `AppId` identifies th
 macOS and Linux follow the same build-then-test pattern, on their own OS (run after the matching `flutter build`):
 
 ```bash
-./installer/macos/build-dmg.sh 0.0.0-local   # 11. macOS: gift-card-front-0.0.0-local-macos.dmg (app + shortcut to /Applications)
+./installer/macos/build-dmg.sh 0.0.0-local   # 13. macOS: gift-card-front-0.0.0-local-macos.dmg (app + shortcut to /Applications)
 ./installer/macos/test-dmg.sh 0.0.0-local    #     mounts the image, checks its content
-./installer/linux/build-deb.sh 0.0.0-local   # 12. Linux: gift-card-front_0.0.0-local_amd64.deb (needs dpkg-deb)
+./installer/linux/build-deb.sh 0.0.0-local   # 14. Linux: gift-card-front_0.0.0-local_amd64.deb (needs dpkg-deb)
 ./installer/linux/test-deb.sh 0.0.0-local    #     really installs it with apt, checks, removes it: run in a throwaway VM or container
 ```
 
