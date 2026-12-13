@@ -10,10 +10,11 @@ import 'date_text_parser.dart';
 /// to reset the fields, give the widget a new key (the page bumps a
 /// [ValueKey] on "Clear", like for the search bar).
 ///
-/// [onChanged] receives both current bounds and fires only when the edited
-/// field becomes a complete valid date or becomes fully empty. Incomplete text
-/// does nothing; a complete but invalid date, or a From after To, shows an
-/// error and does nothing. Each bound is optional: one alone is allowed.
+/// Each bound is exactly what its field shows: a valid date, or `null` when
+/// the text is empty, incomplete or invalid. [onChanged] receives both bounds
+/// and fires only when that pair differs from the last one sent (or from the
+/// initial dates). A complete but invalid date shows an error; a From after
+/// To shows an error on To and sends nothing. Each bound is optional.
 class GiftCardDateFilter extends StatefulWidget {
   const GiftCardDateFilter({
     super.key,
@@ -28,7 +29,7 @@ class GiftCardDateFilter extends StatefulWidget {
   onChanged;
 
   /// Under this width the two fields stack instead of sitting side by side.
-  static const double stackBelowWidth = 420;
+  static const double stackBelowWidth = 300;
 
   static const String invalidDateMessage = 'Invalid date';
   static const String wrongOrderMessage = 'From must be on or before To';
@@ -39,6 +40,9 @@ class GiftCardDateFilter extends StatefulWidget {
 }
 
 class _GiftCardDateFilterState extends State<GiftCardDateFilter> {
+  /// Length of a complete `dd.mm.yyyy` text.
+  static const int _completeLength = 10;
+
   late final TextEditingController _fromController = _controllerFor(
     widget.createdAfter,
   );
@@ -46,11 +50,12 @@ class _GiftCardDateFilterState extends State<GiftCardDateFilter> {
     widget.createdBefore,
   );
 
-  /// Last bounds sent to [GiftCardDateFilter.onChanged]. They stand in for a
-  /// field whose text is incomplete, so typing in one field never wipes the
-  /// bound of the other.
-  late DateTime? _appliedAfter = widget.createdAfter;
-  late DateTime? _appliedBefore = widget.createdBefore;
+  /// Last pair sent to [GiftCardDateFilter.onChanged], used only to skip
+  /// edits that do not change what the filter receives.
+  late ({DateTime? after, DateTime? before}) _emitted = (
+    after: widget.createdAfter,
+    before: widget.createdBefore,
+  );
 
   String? _fromError;
   String? _toError;
@@ -59,56 +64,34 @@ class _GiftCardDateFilterState extends State<GiftCardDateFilter> {
     return TextEditingController(text: date == null ? '' : formatDate(date));
   }
 
-  void _onFromChanged(String text) => _onEdited(isFrom: true);
-
-  void _onToChanged(String text) => _onEdited(isFrom: false);
-
-  void _onEdited({required bool isFrom}) {
+  void _onEdited(String _) {
     final fromText = _fromController.text;
     final toText = _toController.text;
     final from = parseDate(fromText);
     final to = parseDate(toText);
-    final orderError = _orderError(from, to);
+    final isWrongOrder = from != null && to != null && from.isAfter(to);
 
     setState(() {
       _fromError = _invalidDateError(fromText, from);
-      _toError = _invalidDateError(toText, to) ?? orderError;
+      _toError = isWrongOrder
+          ? GiftCardDateFilter.wrongOrderMessage
+          : _invalidDateError(toText, to);
     });
 
-    final editedText = isFrom ? fromText : toText;
-    final edited = isFrom ? from : to;
-    final isIncompleteOrInvalid = editedText.isNotEmpty && edited == null;
-    if (isIncompleteOrInvalid || orderError != null) {
+    final pair = (after: from, before: to);
+    if (isWrongOrder || pair == _emitted) {
       return;
     }
-
-    // The other field keeps its own date; when its text is incomplete or
-    // invalid, its last applied bound stands in so it is never wiped.
-    final otherText = isFrom ? toText : fromText;
-    final otherParsed = isFrom ? to : from;
-    final otherApplied = isFrom ? _appliedBefore : _appliedAfter;
-    final other = otherText.isEmpty ? null : (otherParsed ?? otherApplied);
-
-    _appliedAfter = isFrom ? edited : other;
-    _appliedBefore = isFrom ? other : edited;
-    widget.onChanged(
-      createdAfter: _appliedAfter,
-      createdBefore: _appliedBefore,
-    );
+    _emitted = pair;
+    widget.onChanged(createdAfter: from, createdBefore: to);
   }
 
-  /// "Invalid date" for a complete text that is not a real day, nothing for
-  /// an incomplete one (the user is still typing).
+  /// "Invalid date" for a complete text that is not an accepted day, nothing
+  /// for an incomplete one (the user is still typing).
   String? _invalidDateError(String text, DateTime? parsed) {
-    final isComplete = text.length == 10;
-    return isComplete && parsed == null
-        ? GiftCardDateFilter.invalidDateMessage
-        : null;
-  }
-
-  String? _orderError(DateTime? from, DateTime? to) {
-    final isWrongOrder = from != null && to != null && from.isAfter(to);
-    return isWrongOrder ? GiftCardDateFilter.wrongOrderMessage : null;
+    final isCompleteButInvalid =
+        text.length == _completeLength && parsed == null;
+    return isCompleteButInvalid ? GiftCardDateFilter.invalidDateMessage : null;
   }
 
   @override
@@ -124,13 +107,15 @@ class _GiftCardDateFilterState extends State<GiftCardDateFilter> {
       label: 'From',
       controller: _fromController,
       errorText: _fromError,
-      onChanged: _onFromChanged,
+      textInputAction: TextInputAction.next,
+      onChanged: _onEdited,
     );
     final toField = _DateField(
       label: 'To',
       controller: _toController,
       errorText: _toError,
-      onChanged: _onToChanged,
+      textInputAction: TextInputAction.done,
+      onChanged: _onEdited,
     );
 
     return LayoutBuilder(
@@ -159,12 +144,14 @@ class _DateField extends StatelessWidget {
     required this.label,
     required this.controller,
     required this.errorText,
+    required this.textInputAction,
     required this.onChanged,
   });
 
   final String label;
   final TextEditingController controller;
   final String? errorText;
+  final TextInputAction textInputAction;
   final ValueChanged<String> onChanged;
 
   @override
@@ -173,10 +160,11 @@ class _DateField extends StatelessWidget {
       controller: controller,
       onChanged: onChanged,
       keyboardType: TextInputType.number,
+      textInputAction: textInputAction,
       inputFormatters: [DateInputFormatter()],
       decoration: InputDecoration(
         labelText: label,
-        helperText: GiftCardDateFilter._format,
+        hintText: GiftCardDateFilter._format,
         errorText: errorText,
         border: const OutlineInputBorder(),
         isDense: true,

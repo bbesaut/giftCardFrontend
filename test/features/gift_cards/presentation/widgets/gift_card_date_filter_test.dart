@@ -46,18 +46,68 @@ void main() {
     expect(_to(), findsOneWidget);
   });
 
-  testWidgets('shows a dd.mm.yyyy hint, a numeric keyboard and the date mask', (
-    tester,
-  ) async {
+  testWidgets('shows a numeric keyboard and the date mask', (tester) async {
     await _pump(tester);
 
     for (final finder in [_from(), _to()]) {
       final field = tester.widget<TextField>(finder);
-      final decoration = field.decoration!;
-      expect(decoration.helperText ?? decoration.hintText, 'dd.mm.yyyy');
       expect(field.keyboardType, TextInputType.number);
       expect(field.inputFormatters, contains(isA<DateInputFormatter>()));
     }
+  });
+
+  testWidgets('shows a dd.mm.yyyy hint and no permanent helper text', (
+    tester,
+  ) async {
+    await _pump(tester);
+
+    for (final entry in {'From': _from(), 'To': _to()}.entries) {
+      final decoration = tester.widget<TextField>(entry.value).decoration!;
+      expect(decoration.hintText, 'dd.mm.yyyy');
+      expect(decoration.helperText, isNull);
+      expect(decoration.labelText, entry.key);
+    }
+  });
+
+  testWidgets('From has TextInputAction.next and To has TextInputAction.done', (
+    tester,
+  ) async {
+    await _pump(tester);
+
+    expect(
+      tester.widget<TextField>(_from()).textInputAction,
+      TextInputAction.next,
+    );
+    expect(
+      tester.widget<TextField>(_to()).textInputAction,
+      TextInputAction.done,
+    );
+  });
+
+  testWidgets('keeps both fields side by side at 320 px width', (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pump(tester);
+
+    final from = tester.getTopLeft(_from());
+    final to = tester.getTopLeft(_to());
+
+    expect(to.dy, from.dy);
+    expect(to.dx, greaterThan(from.dx));
+  });
+
+  testWidgets('stacks the fields under 300 px width', (tester) async {
+    tester.view.physicalSize = const Size(299, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pump(tester);
+
+    final from = tester.getTopLeft(_from());
+    final to = tester.getTopLeft(_to());
+
+    expect(to.dx, from.dx);
+    expect(to.dy, greaterThan(from.dy));
   });
 
   testWidgets('shows the initial dates formatted as dd.MM.yyyy', (
@@ -144,7 +194,7 @@ void main() {
   testWidgets('incomplete text calls nothing and shows no error', (
     tester,
   ) async {
-    final changes = await _pump(tester, createdAfter: DateTime(2026, 3, 5));
+    final changes = await _pump(tester);
 
     await tester.enterText(_from(), '1203');
     await tester.enterText(_to(), '12.0');
@@ -152,6 +202,121 @@ void main() {
     expect(changes, isEmpty);
     expect(find.text(_invalidDate), findsNothing);
     expect(find.text(_wrongOrder), findsNothing);
+  });
+
+  testWidgets('a complete date turned incomplete emits that bound as null', (
+    tester,
+  ) async {
+    final changes = await _pump(
+      tester,
+      createdAfter: DateTime(2026, 1, 1),
+      createdBefore: DateTime(2026, 1, 31),
+    );
+
+    await tester.enterText(_to(), '31.01.202');
+    await tester.enterText(_to(), '31.01.20');
+
+    expect(changes, [
+      (createdAfter: DateTime(2026, 1, 1), createdBefore: null),
+    ]);
+  });
+
+  testWidgets('an invalid other field counts as null when editing this one', (
+    tester,
+  ) async {
+    final changes = await _pump(
+      tester,
+      createdAfter: DateTime(2026, 1, 1),
+      createdBefore: DateTime(2026, 1, 31),
+    );
+
+    await tester.enterText(_to(), '31022026');
+    await tester.pump();
+    expect(find.text(_invalidDate), findsOneWidget);
+
+    await tester.enterText(_from(), '02012026');
+
+    expect(changes.last, (
+      createdAfter: DateTime(2026, 1, 2),
+      createdBefore: null,
+    ));
+  });
+
+  testWidgets(
+    'typing a valid From after To became incomplete never sends an inverted range',
+    (tester) async {
+      final changes = await _pump(
+        tester,
+        createdAfter: DateTime(2026, 1, 1),
+        createdBefore: DateTime(2026, 1, 31),
+      );
+
+      await tester.enterText(_to(), '31.01.202');
+      expect(changes, [
+        (createdAfter: DateTime(2026, 1, 1), createdBefore: null),
+      ]);
+
+      await tester.enterText(_from(), '15032026');
+
+      expect(changes.last, (
+        createdAfter: DateTime(2026, 3, 15),
+        createdBefore: null,
+      ));
+      for (final change in changes) {
+        final after = change.createdAfter;
+        final before = change.createdBefore;
+        if (after != null && before != null) {
+          expect(after.isAfter(before), isFalse);
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    're-entering the same complete date does not call onChanged again',
+    (tester) async {
+      final changes = await _pump(tester);
+
+      await tester.enterText(_from(), '12032026');
+      await tester.enterText(_from(), '12032026');
+      // Editing the other field without changing the effective pair.
+      await tester.enterText(_to(), '1');
+      await tester.enterText(_to(), '');
+
+      expect(changes, [
+        (createdAfter: DateTime(2026, 3, 12), createdBefore: null),
+      ]);
+    },
+  );
+
+  testWidgets('typing digits one by one emits only once the date is complete', (
+    tester,
+  ) async {
+    final changes = await _pump(tester);
+
+    const digits = '12032026';
+    for (var i = 1; i < digits.length; i++) {
+      await tester.enterText(_from(), digits.substring(0, i));
+    }
+    expect(changes, isEmpty);
+
+    await tester.enterText(_from(), digits);
+
+    expect(changes, [
+      (createdAfter: DateTime(2026, 3, 12), createdBefore: null),
+    ]);
+  });
+
+  testWidgets('a year before 2000 shows "Invalid date" and calls nothing', (
+    tester,
+  ) async {
+    final changes = await _pump(tester);
+
+    await tester.enterText(_from(), '31121999');
+    await tester.pump();
+
+    expect(find.text(_invalidDate), findsOneWidget);
+    expect(changes, isEmpty);
   });
 
   testWidgets('an invalid date shows "Invalid date" and calls nothing', (

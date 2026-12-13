@@ -1,9 +1,14 @@
 final RegExp _dateShape = RegExp(r'^(\d{2})\.(\d{2})\.(\d{4})$');
 
+/// Earliest year accepted: no gift card predates it, so an earlier year is
+/// almost surely a typo. Future dates stay valid.
+const int minimumYear = 2000;
+
 /// Parses a strict `dd.MM.yyyy` text into a local calendar date.
 ///
-/// Returns `null` for anything incomplete, non-padded or that is not a real
-/// calendar day (31.02, 29.02 of a non-leap year, day 00, month 13...).
+/// Returns `null` for anything incomplete, non-padded, before [minimumYear]
+/// or that is not a real calendar day (31.02, 29.02 of a non-leap year,
+/// day 00, month 13...).
 DateTime? parseDate(String text) {
   final match = _dateShape.firstMatch(text);
   if (match == null) {
@@ -12,6 +17,9 @@ DateTime? parseDate(String text) {
   final day = int.parse(match.group(1)!);
   final month = int.parse(match.group(2)!);
   final year = int.parse(match.group(3)!);
+  if (year < minimumYear) {
+    return null;
+  }
 
   final date = DateTime(year, month, day);
   // DateTime silently rolls an out-of-range day over to the next month

@@ -43,6 +43,19 @@ void main() {
       expect(parseDate('1.1.2026'), isNull);
     });
 
+    test('rejects a year before 2000', () {
+      expect(parseDate('31.12.1999'), isNull);
+      expect(parseDate('01.01.0001'), isNull);
+    });
+
+    test('accepts 01.01.2000', () {
+      expect(parseDate('01.01.2000'), DateTime(2000, 1, 1));
+    });
+
+    test('accepts a future date', () {
+      expect(parseDate('31.12.2099'), DateTime(2099, 12, 31));
+    });
+
     test('returns null for an empty text', () {
       expect(parseDate(''), isNull);
     });
