@@ -26,3 +26,14 @@ sealed class GiftCardsState with _$GiftCardsState {
     @Default(GiftCardFilter.empty) GiftCardFilter filter,
   }) = GiftCardsFailure;
 }
+
+extension GiftCardsStateFilter on GiftCardsState {
+  /// The filter the screen should display, whatever the state: nothing has
+  /// been requested yet in `initial`, hence no criterion.
+  GiftCardFilter get currentFilter => switch (this) {
+    GiftCardsInitial() => GiftCardFilter.empty,
+    GiftCardsLoading(:final filter) => filter,
+    GiftCardsLoaded(:final filter) => filter,
+    GiftCardsFailure(:final filter) => filter,
+  };
+}
