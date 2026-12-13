@@ -10,7 +10,7 @@ import 'package:gift_card_front/features/gift_cards/domain/entities/gift_card_pa
 import 'package:gift_card_front/features/gift_cards/presentation/cubit/gift_cards_cubit.dart';
 import 'package:gift_card_front/features/gift_cards/presentation/cubit/gift_cards_state.dart';
 import 'package:gift_card_front/features/gift_cards/presentation/pages/gift_cards_page.dart';
-import 'package:gift_card_front/features/gift_cards/presentation/widgets/gift_card_date_range_filter.dart';
+import 'package:gift_card_front/features/gift_cards/presentation/widgets/gift_card_date_filter.dart';
 import 'package:gift_card_front/features/gift_cards/presentation/widgets/gift_card_list_item.dart';
 import 'package:gift_card_front/features/gift_cards/presentation/widgets/gift_card_status_filter.dart';
 import 'package:gift_card_front/features/gift_cards/presentation/widgets/gift_cards_search_bar.dart';
@@ -69,6 +69,17 @@ Finder _clearButton() {
     of: find.text('Clear'),
     matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
   );
+}
+
+Finder _dateField(String label) {
+  return find.descendant(
+    of: find.byType(GiftCardDateFilter),
+    matching: find.widgetWithText(TextField, label),
+  );
+}
+
+String _dateFieldText(WidgetTester tester, String label) {
+  return tester.widget<TextField>(_dateField(label)).controller!.text;
 }
 
 Set<bool?> _selectedStatus(WidgetTester tester) {
@@ -138,7 +149,7 @@ void main() {
 
         expect(find.byType(GiftCardsSearchBar), findsOneWidget);
         expect(find.byType(GiftCardStatusFilter), findsOneWidget);
-        expect(find.byType(GiftCardDateRangeFilter), findsOneWidget);
+        expect(find.byType(GiftCardDateFilter), findsOneWidget);
         expect(find.text('Clear'), findsOneWidget);
       },
     );
@@ -150,7 +161,7 @@ void main() {
 
       expect(find.byType(GiftCardsSearchBar), findsOneWidget);
       expect(find.byType(GiftCardStatusFilter), findsOneWidget);
-      expect(find.byType(GiftCardDateRangeFilter), findsOneWidget);
+      expect(find.byType(GiftCardDateFilter), findsOneWidget);
       expect(find.text('Clear'), findsOneWidget);
     });
 
@@ -163,7 +174,7 @@ void main() {
 
       expect(find.byType(GiftCardsSearchBar), findsOneWidget);
       expect(find.byType(GiftCardStatusFilter), findsOneWidget);
-      expect(find.byType(GiftCardDateRangeFilter), findsOneWidget);
+      expect(find.byType(GiftCardDateFilter), findsOneWidget);
       expect(find.text('Clear'), findsOneWidget);
     });
 
@@ -185,10 +196,8 @@ void main() {
 
       expect(_inside<GiftCardsSearchBar>(find.text('GC-42')), findsOneWidget);
       expect(_selectedStatus(tester), {true});
-      expect(
-        _inside<GiftCardDateRangeFilter>(find.textContaining('2026')),
-        findsOneWidget,
-      );
+      expect(_dateFieldText(tester, 'From'), '05.03.2026');
+      expect(_dateFieldText(tester, 'To'), '17.04.2027');
       expect(
         tester.widget<ButtonStyleButton>(_clearButton()).onPressed,
         isNotNull,
@@ -235,38 +244,75 @@ void main() {
       verify(() => cubit.setActive(null)).called(1);
     });
 
-    testWidgets('picking a date range calls setDateRange with both dates', (
-      tester,
-    ) async {
-      when(() => cubit.state).thenReturn(
-        _loaded(
-          filter: GiftCardFilter(
-            createdAfter: DateTime(2026, 3, 5),
-            createdBefore: DateTime(2026, 3, 20),
+    testWidgets(
+      'typing a date in From and in To calls setDateRange with both dates',
+      (tester) async {
+        when(() => cubit.state).thenReturn(_loaded());
+
+        await tester.pumpWidget(_wrap(cubit));
+        await tester.enterText(_dateField('From'), '10032026');
+        await tester.enterText(_dateField('To'), '12032026');
+
+        verify(
+          () => cubit.setDateRange(
+            createdAfter: DateTime(2026, 3, 10),
+            createdBefore: DateTime(2026, 3, 12),
           ),
-        ),
-      );
+        ).called(1);
+      },
+    );
+
+    testWidgets(
+      'typing a date in From only calls setDateRange with a null To',
+      (tester) async {
+        when(() => cubit.state).thenReturn(_loaded());
+
+        await tester.pumpWidget(_wrap(cubit));
+        await tester.enterText(_dateField('From'), '10032026');
+
+        verify(
+          () => cubit.setDateRange(
+            createdAfter: DateTime(2026, 3, 10),
+            createdBefore: null,
+          ),
+        ).called(1);
+      },
+    );
+  });
+
+  group('styling', () {
+    testWidgets('the status filter uses a 4 px border radius', (tester) async {
+      when(() => cubit.state).thenReturn(_loaded());
 
       await tester.pumpWidget(_wrap(cubit));
-      await tester.tap(
-        _inside<GiftCardDateRangeFilter>(
-          find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
+
+      final button = tester.widget<SegmentedButton<bool?>>(
+        find.byType(SegmentedButton<bool?>),
+      );
+      expect(
+        button.style?.shape?.resolve(<WidgetState>{}),
+        isA<RoundedRectangleBorder>().having(
+          (shape) => shape.borderRadius,
+          'borderRadius',
+          BorderRadius.circular(4),
         ),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('10').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('12').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
+    });
 
-      verify(
-        () => cubit.setDateRange(
-          createdAfter: DateTime(2026, 3, 10),
-          createdBefore: DateTime(2026, 3, 12),
+    testWidgets('the Clear button uses a 4 px border radius', (tester) async {
+      when(() => cubit.state).thenReturn(_loaded());
+
+      await tester.pumpWidget(_wrap(cubit));
+
+      final button = tester.widget<ButtonStyleButton>(_clearButton());
+      expect(
+        button.style?.shape?.resolve(<WidgetState>{}),
+        isA<RoundedRectangleBorder>().having(
+          (shape) => shape.borderRadius,
+          'borderRadius',
+          BorderRadius.circular(4),
         ),
-      ).called(1);
+      );
     });
   });
 
@@ -312,10 +358,8 @@ void main() {
         verify(() => cubit.clearFilters()).called(1);
         expect(find.text('GC-42'), findsNothing);
         expect(_selectedStatus(tester), {null});
-        expect(
-          _inside<GiftCardDateRangeFilter>(find.textContaining('2026')),
-          findsNothing,
-        );
+        expect(_dateFieldText(tester, 'From'), isEmpty);
+        expect(_dateFieldText(tester, 'To'), isEmpty);
       },
     );
   });
@@ -355,6 +399,37 @@ void main() {
           _inside<GiftCardsSearchBar>(find.byType(TextField)),
         );
         expect(field.controller?.text, isEmpty);
+      },
+    );
+  });
+
+  group('Clear button with typed dates', () {
+    testWidgets(
+      'tapping Clear empties the date fields even when the typed dates were never applied',
+      (tester) async {
+        final states = StreamController<GiftCardsState>.broadcast();
+        addTearDown(states.close);
+        whenListen(
+          cubit,
+          states.stream,
+          initialState: _loaded(filter: const GiftCardFilter(active: true)),
+        );
+        when(() => cubit.clearFilters()).thenAnswer((_) async {
+          states.add(_loaded());
+        });
+
+        await tester.pumpWidget(_wrap(cubit));
+        // Incomplete text: the cubit never received it, state has no dates.
+        await tester.enterText(_dateField('From'), '1203');
+        await tester.enterText(_dateField('To'), '0504');
+        await tester.pump();
+        expect(_dateFieldText(tester, 'From'), '12.03');
+
+        await tester.tap(find.text('Clear'));
+        await tester.pump();
+
+        expect(_dateFieldText(tester, 'From'), isEmpty);
+        expect(_dateFieldText(tester, 'To'), isEmpty);
       },
     );
   });

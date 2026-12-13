@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/gift_card_filter.dart';
 import '../../domain/entities/gift_card_page.dart';
 import '../cubit/gift_cards_cubit.dart';
 import '../cubit/gift_cards_state.dart';
-import '../widgets/gift_card_date_range_filter.dart';
+import '../widgets/gift_card_date_filter.dart';
 import '../widgets/gift_card_list_item.dart';
 import '../widgets/gift_card_status_filter.dart';
 import '../widgets/gift_cards_search_bar.dart';
@@ -111,19 +112,20 @@ class _GiftCardsFilters extends StatefulWidget {
   State<_GiftCardsFilters> createState() => _GiftCardsFiltersState();
 }
 
-/// Stateful only to own a UI-level reset counter for the search field.
+/// Stateful only to own a UI-level reset counter for the typed fields.
 class _GiftCardsFiltersState extends State<_GiftCardsFilters> {
-  /// Bumped on every "Clear" and used as the search bar's [ValueKey]: a new key
-  /// rebuilds the bar with an empty field. An explicit signal is needed because
-  /// text typed but not yet applied by the debounce never reaches the cubit, so
-  /// the `code` prop stays '' and the bar could not infer the reset from it.
-  /// Chosen over a page-owned controller to keep GiftCardsSearchBar's API (and
-  /// its tests) unchanged; the cubit API is untouched too.
-  int _searchResetCount = 0;
+  /// Bumped on every "Clear" and used in the [ValueKey] of the search bar and
+  /// of the date filter (prefixed, siblings can't share a key): a new key rebuilds them with the cubit's (cleared)
+  /// values. An explicit signal is needed because text typed but never applied
+  /// (search text still in the debounce, an incomplete date) never reaches the
+  /// cubit, so no prop changes and the fields could not infer the reset.
+  /// Chosen over page-owned controllers to keep the widgets' APIs unchanged;
+  /// the cubit API is untouched too.
+  int _resetCount = 0;
 
   void _clearFilters(GiftCardsCubit cubit) {
     cubit.clearFilters();
-    setState(() => _searchResetCount++);
+    setState(() => _resetCount++);
   }
 
   @override
@@ -138,9 +140,16 @@ class _GiftCardsFiltersState extends State<_GiftCardsFilters> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               GiftCardsSearchBar(
-                key: ValueKey(_searchResetCount),
+                key: ValueKey('search-$_resetCount'),
                 code: filter.code ?? '',
                 onChanged: cubit.setCode,
+              ),
+              const SizedBox(height: 8),
+              GiftCardDateFilter(
+                key: ValueKey('dates-$_resetCount'),
+                createdAfter: filter.createdAfter,
+                createdBefore: filter.createdBefore,
+                onChanged: cubit.setDateRange,
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -152,15 +161,10 @@ class _GiftCardsFiltersState extends State<_GiftCardsFilters> {
                     active: filter.active,
                     onChanged: cubit.setActive,
                   ),
-                  GiftCardDateRangeFilter(
-                    createdAfter: filter.createdAfter,
-                    createdBefore: filter.createdBefore,
-                    onChanged: (range) => cubit.setDateRange(
-                      createdAfter: range?.start,
-                      createdBefore: range?.end,
-                    ),
-                  ),
                   TextButton.icon(
+                    style: TextButton.styleFrom(
+                      shape: AppTheme.filterControlShape,
+                    ),
                     onPressed: filter.isEmpty
                         ? null
                         : () => _clearFilters(cubit),

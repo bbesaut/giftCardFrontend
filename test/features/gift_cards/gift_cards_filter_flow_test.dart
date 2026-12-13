@@ -9,7 +9,7 @@ import 'package:gift_card_front/features/gift_cards/data/datasources/gift_card_a
 import 'package:gift_card_front/features/gift_cards/data/repositories/gift_card_repository_impl.dart';
 import 'package:gift_card_front/features/gift_cards/presentation/cubit/gift_cards_cubit.dart';
 import 'package:gift_card_front/features/gift_cards/presentation/pages/gift_cards_page.dart';
-import 'package:gift_card_front/features/gift_cards/presentation/widgets/gift_card_date_range_filter.dart';
+import 'package:gift_card_front/features/gift_cards/presentation/widgets/gift_card_date_filter.dart';
 import 'package:gift_card_front/features/gift_cards/presentation/widgets/gift_card_list_item.dart';
 import 'package:gift_card_front/features/gift_cards/presentation/widgets/gift_card_status_filter.dart';
 import 'package:gift_card_front/features/gift_cards/presentation/widgets/gift_cards_search_bar.dart';
@@ -55,8 +55,7 @@ void main() {
   late GiftCardsCubit cubit;
   late List<_FakeCard> cards;
   late List<Map<String, dynamic>> requests;
-  // Fixed in the past so the run never depends on today's date: the date
-  // picker caps selectable days at now.
+  // Fixed day so the run never depends on today's date.
   final baseDay = DateTime(2025, 1, 1);
 
   setUpAll(() {
@@ -168,31 +167,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Picks [baseDay] (2025-01-01) as a one-day range.
-  Future<void> pickBaseDay(WidgetTester tester) async {
-    await tester.tap(
-      find.descendant(
-        of: find.byType(GiftCardDateRangeFilter),
-        matching: find.byWidgetPredicate(
-          (widget) => widget is ButtonStyleButton,
-        ),
-      ),
-    );
+  Finder dateField(String label) => find.descendant(
+    of: find.byType(GiftCardDateFilter),
+    matching: find.widgetWithText(TextField, label),
+  );
+
+  Future<void> typeDate(WidgetTester tester, String label, String text) async {
+    await tester.enterText(dateField(label), text);
     await tester.pumpAndSettle();
-    // The calendar opens on the current month: switch to the text entry mode
-    // and type the dates, which does not depend on today's date.
-    await tester.tap(find.byIcon(Icons.edit_outlined));
-    await tester.pumpAndSettle();
-    const typedDay = '01/01/2025';
-    final fields = find.descendant(
-      of: find.byType(DateRangePickerDialog),
-      matching: find.byType(TextField),
-    );
-    await tester.enterText(fields.at(0), typedDay);
-    await tester.enterText(fields.at(1), typedDay);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+  }
+
+  String dateText(WidgetTester tester, String label) {
+    return tester.widget<TextField>(dateField(label)).controller!.text;
   }
 
   testWidgets('shows the whole list with its total count on open', (
@@ -245,18 +231,28 @@ void main() {
     expect(find.text('22 gift cards found'), findsOneWidget);
   });
 
-  testWidgets('picking dates sends both dates and narrows the list', (
+  testWidgets('typing both dates sends them and narrows the list', (
     tester,
   ) async {
     await openPage(tester);
 
-    await pickBaseDay(tester);
+    await typeDate(tester, 'From', '01.01.2025');
+    await typeDate(tester, 'To', '02.01.2025');
 
-    final day = _formatDay(baseDay);
-    expect(requests.last['createdAfter'], day);
-    expect(requests.last['createdBefore'], day);
-    expect(find.text('2 gift cards found'), findsOneWidget);
-    expect(find.byType(GiftCardListItem), findsNWidgets(2));
+    expect(requests.last['createdAfter'], _formatDay(baseDay));
+    expect(requests.last['createdBefore'], _formatDay(DateTime(2025, 1, 2)));
+    expect(find.text('4 gift cards found'), findsOneWidget);
+    expect(find.byType(GiftCardListItem), findsNWidgets(4));
+  });
+
+  testWidgets('typing only From sends createdAfter alone', (tester) async {
+    await openPage(tester);
+
+    await typeDate(tester, 'From', '02.01.2025');
+
+    expect(requests.last['createdAfter'], '2025-01-02');
+    expect(requests.last.containsKey('createdBefore'), isFalse);
+    expect(find.text('43 gift cards found'), findsOneWidget);
   });
 
   testWidgets('combining a code and a status narrows the list further', (
@@ -292,7 +288,8 @@ void main() {
     await openPage(tester);
     await search(tester, 'alpha');
     await selectStatus(tester, 'Inactive');
-    await pickBaseDay(tester);
+    await typeDate(tester, 'From', '01.01.2025');
+    await typeDate(tester, 'To', '02.01.2025');
     expect(find.text('45 gift cards'), findsNothing);
 
     await tester.tap(find.text('Clear'));
@@ -306,5 +303,7 @@ void main() {
     });
     expect(find.text('45 gift cards'), findsOneWidget);
     expect(find.text('alpha'), findsNothing);
+    expect(dateText(tester, 'From'), isEmpty);
+    expect(dateText(tester, 'To'), isEmpty);
   });
 }
