@@ -52,7 +52,10 @@ class _GiftCardsSearchBarState extends State<GiftCardsSearchBar> {
       controller: _controller,
       onChanged: widget.onChanged,
       decoration: const InputDecoration(
-        hintText: 'Search by code',
+        // Label only, no hintText: a hint vanishes once the user types, the
+        // label floats and stays visible (accessibility). Using both would
+        // also render the same text twice.
+        labelText: 'Search by code',
         prefixIcon: Icon(Icons.search),
         border: OutlineInputBorder(),
         isDense: true,

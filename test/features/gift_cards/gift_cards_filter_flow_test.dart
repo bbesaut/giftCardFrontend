@@ -15,7 +15,8 @@ import 'package:gift_card_front/features/gift_cards/presentation/widgets/gift_ca
 import 'package:gift_card_front/features/gift_cards/presentation/widgets/gift_cards_search_bar.dart';
 import 'package:mocktail/mocktail.dart';
 
-// Only the HTTP transport is faked: an in-memory backend that honors the
+// Multi-layer widget test (not a real `integration_test`: no device, no
+// backend). Only the HTTP transport is faked: an in-memory backend that honors the
 // real query params (page, size, active, code, createdAfter/createdBefore).
 // Everything above it - DTOs, GiftCardApiClient, GiftCardRepositoryImpl,
 // GiftCardsCubit, GiftCardsPage and its widgets - is the real production
@@ -54,25 +55,25 @@ void main() {
   late GiftCardsCubit cubit;
   late List<_FakeCard> cards;
   late List<Map<String, dynamic>> requests;
-  late DateTime firstOfMonth;
+  // Fixed in the past so the run never depends on today's date: the date
+  // picker caps selectable days at now.
+  final baseDay = DateTime(2025, 1, 1);
 
   setUpAll(() {
     registerFallbackValue(RequestOptions(path: ''));
   });
 
   setUp(() {
-    final now = DateTime.now();
-    firstOfMonth = DateTime(now.year, now.month, 1);
-    // 45 cards, two per day starting on the 1st of the current month:
+    // 45 cards, two per day starting on the fixed base day:
     // ALPHA codes on every 3rd card, active on every even card.
     cards = List.generate(
       45,
       (i) => _FakeCard(
         index: i,
         createdAt: DateTime(
-          firstOfMonth.year,
-          firstOfMonth.month,
-          firstOfMonth.day + i ~/ 2,
+          baseDay.year,
+          baseDay.month,
+          baseDay.day + i ~/ 2,
           12,
         ),
       ),
@@ -167,9 +168,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Picks the 1st of the current month as a one-day range: always a valid,
-  /// past-or-today day, whatever the date the test runs on.
-  Future<void> pickFirstOfMonth(WidgetTester tester) async {
+  /// Picks [baseDay] (2025-01-01) as a one-day range.
+  Future<void> pickBaseDay(WidgetTester tester) async {
     await tester.tap(
       find.descendant(
         of: find.byType(GiftCardDateRangeFilter),
@@ -179,17 +179,19 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final firstDay = find
-        .descendant(
-          of: find.byType(DateRangePickerDialog),
-          matching: find.text('1'),
-        )
-        .first;
-    await tester.tap(firstDay);
+    // The calendar opens on the current month: switch to the text entry mode
+    // and type the dates, which does not depend on today's date.
+    await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
-    await tester.tap(firstDay);
+    const typedDay = '01/01/2025';
+    final fields = find.descendant(
+      of: find.byType(DateRangePickerDialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(fields.at(0), typedDay);
+    await tester.enterText(fields.at(1), typedDay);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
   }
 
@@ -248,9 +250,9 @@ void main() {
   ) async {
     await openPage(tester);
 
-    await pickFirstOfMonth(tester);
+    await pickBaseDay(tester);
 
-    final day = _formatDay(firstOfMonth);
+    final day = _formatDay(baseDay);
     expect(requests.last['createdAfter'], day);
     expect(requests.last['createdBefore'], day);
     expect(find.text('2 gift cards found'), findsOneWidget);
@@ -290,7 +292,7 @@ void main() {
     await openPage(tester);
     await search(tester, 'alpha');
     await selectStatus(tester, 'Inactive');
-    await pickFirstOfMonth(tester);
+    await pickBaseDay(tester);
     expect(find.text('45 gift cards'), findsNothing);
 
     await tester.tap(find.text('Clear'));

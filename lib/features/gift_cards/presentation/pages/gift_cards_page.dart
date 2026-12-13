@@ -104,8 +104,27 @@ class _GiftCardsPageState extends State<GiftCardsPage> {
   }
 }
 
-class _GiftCardsFilters extends StatelessWidget {
+class _GiftCardsFilters extends StatefulWidget {
   const _GiftCardsFilters();
+
+  @override
+  State<_GiftCardsFilters> createState() => _GiftCardsFiltersState();
+}
+
+/// Stateful only to own a UI-level reset counter for the search field.
+class _GiftCardsFiltersState extends State<_GiftCardsFilters> {
+  /// Bumped on every "Clear" and used as the search bar's [ValueKey]: a new key
+  /// rebuilds the bar with an empty field. An explicit signal is needed because
+  /// text typed but not yet applied by the debounce never reaches the cubit, so
+  /// the `code` prop stays '' and the bar could not infer the reset from it.
+  /// Chosen over a page-owned controller to keep GiftCardsSearchBar's API (and
+  /// its tests) unchanged; the cubit API is untouched too.
+  int _searchResetCount = 0;
+
+  void _clearFilters(GiftCardsCubit cubit) {
+    cubit.clearFilters();
+    setState(() => _searchResetCount++);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -119,6 +138,7 @@ class _GiftCardsFilters extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               GiftCardsSearchBar(
+                key: ValueKey(_searchResetCount),
                 code: filter.code ?? '',
                 onChanged: cubit.setCode,
               ),
@@ -141,7 +161,9 @@ class _GiftCardsFilters extends StatelessWidget {
                     ),
                   ),
                   TextButton.icon(
-                    onPressed: filter.isEmpty ? null : cubit.clearFilters,
+                    onPressed: filter.isEmpty
+                        ? null
+                        : () => _clearFilters(cubit),
                     icon: const Icon(Icons.filter_alt_off),
                     label: const Text('Clear'),
                   ),

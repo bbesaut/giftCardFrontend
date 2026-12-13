@@ -18,6 +18,22 @@ void main() {
     expect(find.text('Search by code'), findsOneWidget);
   });
 
+  testWidgets(
+    'keeps a visible "Search by code" label once the user has typed',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(GiftCardsSearchBar(code: '', onChanged: (_) {})),
+      );
+
+      await tester.enterText(find.byType(TextField), 'GC-42');
+      await tester.pump();
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.decoration?.labelText, 'Search by code');
+      expect(find.text('Search by code'), findsOneWidget);
+    },
+  );
+
   testWidgets('typing calls onChanged with the typed text', (tester) async {
     final typed = <String>[];
     await tester.pumpWidget(

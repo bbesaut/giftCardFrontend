@@ -320,6 +320,45 @@ void main() {
     );
   });
 
+  group('Clear button with a pending search', () {
+    testWidgets(
+      'tapping Clear empties the search field even when the typed code was never applied',
+      (tester) async {
+        final states = StreamController<GiftCardsState>.broadcast();
+        addTearDown(states.close);
+        // Active only because of the status: code is null, Clear is enabled.
+        whenListen(
+          cubit,
+          states.stream,
+          initialState: _loaded(filter: const GiftCardFilter(active: true)),
+        );
+        when(() => cubit.clearFilters()).thenAnswer((_) async {
+          states.add(_loaded());
+        });
+
+        await tester.pumpWidget(_wrap(cubit));
+        // Typed but the 400 ms debounce has not fired: the cubit never
+        // applied "abc" (setCode is a stub here).
+        await tester.enterText(
+          _inside<GiftCardsSearchBar>(find.byType(TextField)),
+          'abc',
+        );
+        await tester.pump();
+        expect(find.text('abc'), findsOneWidget);
+
+        await tester.tap(find.text('Clear'));
+        await tester.pump();
+
+        verify(() => cubit.clearFilters()).called(1);
+        expect(find.text('abc'), findsNothing);
+        final field = tester.widget<TextField>(
+          _inside<GiftCardsSearchBar>(find.byType(TextField)),
+        );
+        expect(field.controller?.text, isEmpty);
+      },
+    );
+  });
+
   group('empty results', () {
     testWidgets(
       'shows "No gift cards yet." and no count nor pagination when unfiltered',
