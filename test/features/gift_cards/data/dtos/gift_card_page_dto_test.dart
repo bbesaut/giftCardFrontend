@@ -28,7 +28,19 @@ void main() {
     },
   );
 
-  test('fromJson parses an empty content list', () {
+  test('fromJson parses totalElements', () {
+    final dto = GiftCardPageDto.fromJson({
+      'content': [],
+      'page': 1,
+      'size': 20,
+      'totalElements': 42,
+      'totalPages': 3,
+    });
+
+    expect(dto.totalElements, 42);
+  });
+
+  test('fromJson parses an empty content list with totalElements 0', () {
     final dto = GiftCardPageDto.fromJson({
       'content': [],
       'page': 0,
@@ -39,5 +51,6 @@ void main() {
 
     expect(dto.content, isEmpty);
     expect(dto.totalPages, 0);
+    expect(dto.totalElements, 0);
   });
 }

@@ -4,6 +4,7 @@ import 'package:fpdart/fpdart.dart';
 import '../../../../core/error/failure.dart';
 import '../../../../core/network/dio_failure_mapper.dart';
 import '../../domain/entities/gift_card.dart';
+import '../../domain/entities/gift_card_filter.dart';
 import '../../domain/entities/gift_card_page.dart';
 import '../../domain/repositories/gift_card_repository.dart';
 import '../datasources/gift_card_api_client.dart';
@@ -18,9 +19,10 @@ class GiftCardRepositoryImpl implements GiftCardRepository {
   @override
   Future<Either<Failure, GiftCardPage>> getMyGiftCards({
     required int page,
+    GiftCardFilter filter = GiftCardFilter.empty,
   }) async {
     try {
-      final dto = await _apiClient.getMyGiftCards(page: page);
+      final dto = await _apiClient.getMyGiftCards(page: page, filter: filter);
       return Right(_toGiftCardPage(dto));
     } on DioException catch (e) {
       return Left(mapDioExceptionToFailure(e));
@@ -32,6 +34,7 @@ class GiftCardRepositoryImpl implements GiftCardRepository {
       items: dto.content.map(_toGiftCard).toList(),
       page: dto.page,
       totalPages: dto.totalPages,
+      totalElements: dto.totalElements,
       hasPrevious: dto.page > 0,
       hasNext: dto.page < dto.totalPages - 1,
     );

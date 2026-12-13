@@ -5,6 +5,7 @@ import 'package:gift_card_front/features/gift_cards/data/datasources/gift_card_a
 import 'package:gift_card_front/features/gift_cards/data/dtos/gift_card_page_dto.dart';
 import 'package:gift_card_front/features/gift_cards/data/dtos/gift_card_response_dto.dart';
 import 'package:gift_card_front/features/gift_cards/data/repositories/gift_card_repository_impl.dart';
+import 'package:gift_card_front/features/gift_cards/domain/entities/gift_card_filter.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockGiftCardApiClient extends Mock implements GiftCardApiClient {}
@@ -13,15 +14,26 @@ void main() {
   late _MockGiftCardApiClient apiClient;
   late GiftCardRepositoryImpl repository;
 
+  setUpAll(() {
+    registerFallbackValue(GiftCardFilter.empty);
+  });
+
   setUp(() {
     apiClient = _MockGiftCardApiClient();
     repository = GiftCardRepositoryImpl(apiClient);
   });
 
+  When<Future<GiftCardPageDto>> stubClient({required int page}) => when(
+    () => apiClient.getMyGiftCards(
+      page: page,
+      filter: any(named: 'filter'),
+    ),
+  );
+
   test(
     'on success, maps the DTO page to a GiftCardPage with its items',
     () async {
-      when(() => apiClient.getMyGiftCards(page: 0)).thenAnswer(
+      stubClient(page: 0).thenAnswer(
         (_) async => GiftCardPageDto(
           content: [
             GiftCardResponseDto(
@@ -34,6 +46,7 @@ void main() {
           ],
           page: 0,
           totalPages: 3,
+          totalElements: 42,
         ),
       );
 
@@ -50,11 +63,89 @@ void main() {
     },
   );
 
+  test('maps totalElements from the DTO into the GiftCardPage', () async {
+    stubClient(page: 0).thenAnswer(
+      (_) async => const GiftCardPageDto(
+        content: [],
+        page: 0,
+        totalPages: 3,
+        totalElements: 42,
+      ),
+    );
+
+    final result = await repository.getMyGiftCards(page: 0);
+
+    expect(result.getRight().toNullable()?.totalElements, 42);
+  });
+
+  test('forwards the filter to the api client', () async {
+    final filter = GiftCardFilter(
+      code: 'abc',
+      active: true,
+      createdAfter: DateTime(2026, 3, 1),
+      createdBefore: DateTime(2026, 3, 31),
+    );
+    stubClient(page: 2).thenAnswer(
+      (_) async => const GiftCardPageDto(
+        content: [],
+        page: 2,
+        totalPages: 3,
+        totalElements: 50,
+      ),
+    );
+
+    await repository.getMyGiftCards(page: 2, filter: filter);
+
+    verify(() => apiClient.getMyGiftCards(page: 2, filter: filter)).called(1);
+  });
+
+  test('uses the empty filter when none is given', () async {
+    stubClient(page: 0).thenAnswer(
+      (_) async => const GiftCardPageDto(
+        content: [],
+        page: 0,
+        totalPages: 0,
+        totalElements: 0,
+      ),
+    );
+
+    await repository.getMyGiftCards(page: 0);
+
+    verify(
+      () => apiClient.getMyGiftCards(page: 0, filter: GiftCardFilter.empty),
+    ).called(1);
+  });
+
+  test('when nothing matches the filter, returns a page with no items and totalElements 0', () async {
+    stubClient(page: 0).thenAnswer(
+      (_) async => const GiftCardPageDto(
+        content: [],
+        page: 0,
+        totalPages: 0,
+        totalElements: 0,
+      ),
+    );
+
+    final result = await repository.getMyGiftCards(
+      page: 0,
+      filter: const GiftCardFilter(code: 'nope'),
+    );
+
+    final page = result.getRight().toNullable();
+    expect(page?.items, isEmpty);
+    expect(page?.totalElements, 0);
+  });
+
   test(
     'on the first of several pages, hasPrevious is false and hasNext is true',
     () async {
-      when(() => apiClient.getMyGiftCards(page: 0)).thenAnswer(
-        (_) async => const GiftCardPageDto(content: [], page: 0, totalPages: 3),
+      stubClient(page: 0).thenAnswer(
+        (_) async => const GiftCardPageDto(
+          content: [],
+          page: 0,
+          totalPages: 3,
+          totalElements: 50,
+        ),
       );
 
       final result = await repository.getMyGiftCards(page: 0);
@@ -66,8 +157,13 @@ void main() {
   );
 
   test('on the last page, hasNext is false and hasPrevious is true', () async {
-    when(() => apiClient.getMyGiftCards(page: 2)).thenAnswer(
-      (_) async => const GiftCardPageDto(content: [], page: 2, totalPages: 3),
+    stubClient(page: 2).thenAnswer(
+      (_) async => const GiftCardPageDto(
+        content: [],
+        page: 2,
+        totalPages: 3,
+        totalElements: 50,
+      ),
     );
 
     final result = await repository.getMyGiftCards(page: 2);
@@ -80,8 +176,13 @@ void main() {
   test(
     'on no gift cards at all, hasPrevious and hasNext are both false',
     () async {
-      when(() => apiClient.getMyGiftCards(page: 0)).thenAnswer(
-        (_) async => const GiftCardPageDto(content: [], page: 0, totalPages: 0),
+      stubClient(page: 0).thenAnswer(
+        (_) async => const GiftCardPageDto(
+          content: [],
+          page: 0,
+          totalPages: 0,
+          totalElements: 0,
+        ),
       );
 
       final result = await repository.getMyGiftCards(page: 0);
@@ -94,7 +195,7 @@ void main() {
 
   test('on a DioException, returns the mapped Failure', () async {
     final requestOptions = RequestOptions(path: '/api/v1/giftcards');
-    when(() => apiClient.getMyGiftCards(page: 0)).thenThrow(
+    stubClient(page: 0).thenThrow(
       DioException(
         requestOptions: requestOptions,
         response: Response(requestOptions: requestOptions, statusCode: 401),
@@ -104,5 +205,36 @@ void main() {
     final result = await repository.getMyGiftCards(page: 0);
 
     expect(result.getLeft().toNullable(), isA<UnauthorizedFailure>());
+  });
+
+  test('on a 429 with a filter, returns a RateLimitFailure', () async {
+    final requestOptions = RequestOptions(path: '/api/v1/giftcards');
+    stubClient(page: 0).thenThrow(
+      DioException(
+        requestOptions: requestOptions,
+        response: Response(requestOptions: requestOptions, statusCode: 429),
+      ),
+    );
+
+    final result = await repository.getMyGiftCards(
+      page: 0,
+      filter: const GiftCardFilter(code: 'abc'),
+    );
+
+    expect(result.getLeft().toNullable(), isA<RateLimitFailure>());
+  });
+
+  test('on a network error, returns a NetworkFailure', () async {
+    final requestOptions = RequestOptions(path: '/api/v1/giftcards');
+    stubClient(page: 0).thenThrow(
+      DioException(
+        requestOptions: requestOptions,
+        type: DioExceptionType.connectionError,
+      ),
+    );
+
+    final result = await repository.getMyGiftCards(page: 0);
+
+    expect(result.getLeft().toNullable(), isA<NetworkFailure>());
   });
 }
