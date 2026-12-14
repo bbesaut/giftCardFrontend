@@ -1,5 +1,49 @@
 # Changelog
 
+## [1.4.0](https://github.com/bbesaut/giftCardFrontend/compare/v1.3.0...v1.4.0) (2026-12-14)
+
+
+### Features
+
+* add gift cards data layer ([7e4683d](https://github.com/bbesaut/giftCardFrontend/commit/7e4683d22b8cebe7bf5db672c485a8386946058d))
+* add gift cards domain layer ([fc3d157](https://github.com/bbesaut/giftCardFrontend/commit/fc3d15766841c35d9ac9a08366bcd0c26834d22d))
+* add gift cards list screen with pagination and a persistent nav bar ([2fed023](https://github.com/bbesaut/giftCardFrontend/commit/2fed02317b5873bb2d28ac8e94686e147b1b0c5f))
+* add gift cards presentation cubit ([625a8b5](https://github.com/bbesaut/giftCardFrontend/commit/625a8b522515c14c71c1aa3b43a5b79843dc0390))
+* add Linux window and menu icon per environment ([365f377](https://github.com/bbesaut/giftCardFrontend/commit/365f377540bf6e7629aecaa5a53bfcb2e16f0f49))
+* add per-environment Environment config with tests ([0727e99](https://github.com/bbesaut/giftCardFrontend/commit/0727e993b66f3129b3ab1aa0526b54be1ed97d49))
+* add search and filter controls to the gift cards list ([0a4309e](https://github.com/bbesaut/giftCardFrontend/commit/0a4309e2e334d37813c3b6db80e3e972611eeb84))
+* add teamwork-ui, a local web chat that drives Claude Code ([64508c6](https://github.com/bbesaut/giftCardFrontend/commit/64508c61d35dbbef2a9a070cbabcbd869158db8e))
+* add visual HTML dashboard to the teamwork workflow ([7456f90](https://github.com/bbesaut/giftCardFrontend/commit/7456f90924973a2b094a277254633690cf105f59))
+* add visual HTML dashboard to the teamwork workflow ([f5d045f](https://github.com/bbesaut/giftCardFrontend/commit/f5d045fe5493447b67252d8d483908a3278a0a67))
+* center app bar nav buttons and replace title with Home button ([4e60732](https://github.com/bbesaut/giftCardFrontend/commit/4e6073235f0478b20a84d6eb3db12c429fbcdb99))
+* collapse nav bar into a dropdown menu on narrow screens ([0438c62](https://github.com/bbesaut/giftCardFrontend/commit/0438c6259359a11cac433d3faab719ac398f6b8e))
+* drop the code column, add created date, restyle gift card dates ([6ee2b52](https://github.com/bbesaut/giftCardFrontend/commit/6ee2b523943168e9c4a9d4a2b4333d683a6c380b))
+* generate per-environment app icons via flutter_launcher_icons ([efeedf5](https://github.com/bbesaut/giftCardFrontend/commit/efeedf5157e59475d63b2cca292c0c41ca04c401))
+* gift cards cubit owns page and filter ([bbd290f](https://github.com/bbesaut/giftCardFrontend/commit/bbd290f1b9140fa0d46946feda2284d9d78a2254))
+* redesign nav bar and gift card list item ([4f97a8f](https://github.com/bbesaut/giftCardFrontend/commit/4f97a8fca5bc2de352fe18c1280df725d262c334))
+* refresh the access token transparently on 401 instead of logging out ([5a15906](https://github.com/bbesaut/giftCardFrontend/commit/5a159067ceb254f3fe110aa351dc374af80e1898))
+* richer, link-aware teamwork dashboard template ([b9741b8](https://github.com/bbesaut/giftCardFrontend/commit/b9741b8b3ad70ee22bb361fe62d500da3ebef1da))
+* richer, link-aware teamwork dashboard template ([a468833](https://github.com/bbesaut/giftCardFrontend/commit/a468833bf442724542564e839aea1ef45730b822))
+* run /teamwork in a local web chat (teamwork-ui) ([85b87b1](https://github.com/bbesaut/giftCardFrontend/commit/85b87b1fa34f0edbb5e834201e724c8ac256bc20))
+* run /teamwork in teamwork-ui and drop the old dashboard ([163979b](https://github.com/bbesaut/giftCardFrontend/commit/163979b67f0553cb81216ee347e01632b192282e))
+* search and filter gift cards ([9128493](https://github.com/bbesaut/giftCardFrontend/commit/91284930e5f3119209875befc25691697c3ebee4))
+* send gift card filters to the backend and read totalElements ([6680056](https://github.com/bbesaut/giftCardFrontend/commit/668005688c95f74eed8e8708f3725fa8626d49b4))
+* type the creation dates instead of picking a range ([5236f0a](https://github.com/bbesaut/giftCardFrontend/commit/5236f0a7eea254f0c8b60174cff027f0ab131997))
+* VS Code-dark palette, role labels, single-emoji chef avatar, no user avatar ([162a3c8](https://github.com/bbesaut/giftCardFrontend/commit/162a3c8d1db998ec95130df5335441dfa1ac6bbe))
+
+
+### Bug Fixes
+
+* address review findings and regenerate icons before local runs ([93b11e1](https://github.com/bbesaut/giftCardFrontend/commit/93b11e1548e92ef54937cdb28ca944090161f935))
+* Clear empties the search field and keep a visible label ([90b8dc7](https://github.com/bbesaut/giftCardFrontend/commit/90b8dc77de116e0055aa62473a8dcf61107e744c))
+* create missing icon output directories on a fresh checkout ([f14d4ec](https://github.com/bbesaut/giftCardFrontend/commit/f14d4ec1a4cb77928f6c9a9e32781153dad83e77))
+* date filter always sends what the fields show ([6bf83c0](https://github.com/bbesaut/giftCardFrontend/commit/6bf83c0107733efc3f92a82cfeebf0f9a8d3343b))
+* pin the nav dropdown flush to the screen edge and style it ([69e6f73](https://github.com/bbesaut/giftCardFrontend/commit/69e6f73748f9471ca16bc32f0d5d21fd1ea03771))
+* retry hdiutil attach on transient CI failure ([12f84bb](https://github.com/bbesaut/giftCardFrontend/commit/12f84bb34a276dbed230f85863b762784c72bb8c))
+* retry hdiutil attach on transient CI failure ([1154b5c](https://github.com/bbesaut/giftCardFrontend/commit/1154b5c0841e4c3ea42ba47a05880d3301f4e999))
+* translate teamwork agent personas and command to English ([3b43f78](https://github.com/bbesaut/giftCardFrontend/commit/3b43f781bdaf09db113bb80ebde5ba4d5ae86c8d))
+* use web-only icon config for the Docker web image ([aee04b2](https://github.com/bbesaut/giftCardFrontend/commit/aee04b260b3058f80ba83ea2fad27957b65ec6af))
+
 ## [1.3.0](https://github.com/bbesaut/giftCardFrontend/compare/v1.2.0...v1.3.0) (2026-12-05)
 
 
