@@ -35,6 +35,7 @@ cat > "${root}/usr/share/applications/${package}.desktop" <<EOF
 Type=Application
 Name=${app_name}
 Exec=/opt/${package}/gift_card_front
+Icon=/opt/${package}/data/app_icon.png
 Terminal=false
 Categories=Office;Finance;
 EOF

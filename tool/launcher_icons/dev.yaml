@@ -1,0 +1,23 @@
+# Launcher icon config for the "dev" environment.
+# Deliberately NOT named `flutter_launcher_icons-dev.yaml` at the repo root:
+# the installed flutter_launcher_icons version auto-detects any sibling file
+# matching `flutter_launcher_icons-*.yaml` as a build "flavor" and writes
+# icons to flavor-specific locations (android/app/src/<flavor>/res/...,
+# ios/.../AppIcon-<flavor>.appiconset/) instead of the default/main ones that
+# an unflavored build actually uses - see CLAUDE.md's generated-files gotcha.
+# Generated files are NOT committed (see CLAUDE.md "Generated files are not
+# committed") - regenerate with:
+#   dart run flutter_launcher_icons -f tool/launcher_icons/dev.yaml
+flutter_launcher_icons:
+  image_path: "assets/icon/dev.png"
+  android: true
+  ios: true
+  web:
+    generate: true
+    image_path: "assets/icon/dev.png"
+  windows:
+    generate: true
+    image_path: "assets/icon/dev.png"
+  macos:
+    generate: true
+    image_path: "assets/icon/dev.png"

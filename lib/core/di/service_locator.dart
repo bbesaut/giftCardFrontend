@@ -7,11 +7,16 @@ import '../../features/auth/data/repositories/auth_repository_impl.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/auth/presentation/cubit/login_cubit.dart';
 import '../../features/auth/presentation/cubit/session_cubit.dart';
+import '../../features/gift_cards/data/datasources/gift_card_api_client.dart';
+import '../../features/gift_cards/data/repositories/gift_card_repository_impl.dart';
+import '../../features/gift_cards/domain/repositories/gift_card_repository.dart';
+import '../../features/gift_cards/presentation/cubit/gift_cards_cubit.dart';
 import '../network/auth_interceptor.dart';
 import '../network/auth_session_store.dart';
 import '../network/dio_client.dart';
 import '../network/refresh_cookie_interceptor.dart';
 import '../network/refresh_token_store.dart';
+import '../network/token_refresh_interceptor.dart';
 
 final getIt = GetIt.instance; // getIt = centralize DI of the app
 
@@ -34,8 +39,21 @@ void configureDependencies() {
     if (!kIsWeb) {
       dio.interceptors.add(RefreshCookieInterceptor(getIt()));
     }
+    // Added last on purpose: see TokenRefreshInterceptor's own doc on Dio's
+    // FIFO interceptor order. `() => dio` and `() => getIt<SessionCubit>()`
+    // are both deferred: `dio` is still being built right here, and
+    // SessionCubit (via AuthRepository) depends on this same Dio singleton -
+    // resolving either eagerly would be a dependency cycle.
+    dio.interceptors.add(
+      TokenRefreshInterceptor(
+        getIt(),
+        getIt(),
+        () => dio,
+        () => getIt<SessionCubit>().expireSession(),
+      ),
+    );
     return dio;
-  }); // Dio built from the pure config, then given the interceptors that attach the in-memory access token and (non-web) the refresh cookie to outgoing requests.
+  }); // Dio built from the pure config, then given the interceptors that attach the in-memory access token, (non-web) the refresh cookie, and the 401-refresh-then-retry logic to outgoing requests.
 
   getIt.registerLazySingleton<AuthApiClient>(() => AuthApiClient(getIt()));
   getIt.registerLazySingleton<AuthRepository>(
@@ -51,4 +69,15 @@ void configureDependencies() {
   // Singleton, not factory: "who is logged in" must survive navigation away
   // from the login screen, unlike LoginCubit above.
   getIt.registerLazySingleton<SessionCubit>(() => SessionCubit(getIt()));
+
+  getIt.registerLazySingleton<GiftCardApiClient>(
+    () => GiftCardApiClient(getIt()),
+  );
+  getIt.registerLazySingleton<GiftCardRepository>(
+    () => GiftCardRepositoryImpl(getIt()),
+  );
+
+  // Factory, not singleton: scoped to the gift cards screen, same reasoning
+  // as LoginCubit above.
+  getIt.registerFactory<GiftCardsCubit>(() => GiftCardsCubit(getIt()));
 }

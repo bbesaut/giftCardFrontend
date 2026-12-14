@@ -1,3 +1,5 @@
+import 'environment.dart';
+
 /// Build-time settings, injected with `--dart-define` or `--dart-define-from-file`.
 ///
 /// Values are compiled into the bundle, so they are public: never put a secret here.
@@ -10,4 +12,16 @@ abstract final class AppConfig {
 
   /// Matches the backend's dev profile (served over HTTPS, see its "Dev HTTPS").
   static const String defaultApiBaseUrl = 'https://localhost:8080';
+
+  /// Build target, drives which app icon is baked into the build.
+  static final Environment environment = Environment.fromName(
+    const String.fromEnvironment(
+      // gets the env variable defined at the build (ex : flutter run --dart-define=ENVIRONMENT=prod) or the default one
+      'ENVIRONMENT',
+      defaultValue: defaultEnvironment,
+    ),
+  );
+
+  /// Matches the backend-less local dev workflow (no environment selected yet).
+  static const String defaultEnvironment = 'dev';
 }

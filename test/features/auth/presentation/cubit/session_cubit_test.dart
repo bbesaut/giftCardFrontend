@@ -143,4 +143,12 @@ void main() {
     act: (cubit) => cubit.logout(),
     expect: () => [const SessionState.unauthenticated()],
   );
+
+  blocTest<SessionCubit, SessionState>(
+    'expireSession emits unauthenticated without calling the repository',
+    build: () => SessionCubit(authRepository),
+    act: (cubit) => cubit.expireSession(),
+    expect: () => [const SessionState.unauthenticated()],
+    verify: (_) => verifyNever(() => authRepository.logout()),
+  );
 }

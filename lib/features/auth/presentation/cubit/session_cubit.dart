@@ -43,4 +43,13 @@ class SessionCubit extends Cubit<SessionState> {
     await _authRepository.logout();
     emit(const SessionState.unauthenticated());
   }
+
+  /// Drops to `unauthenticated` without calling the backend, unlike
+  /// [logout]. Called when `TokenRefreshInterceptor` gives up on a 401
+  /// because the refresh token itself turned out to be invalid/expired/
+  /// revoked — the session is already dead server-side, so there's nothing
+  /// left to revoke, just the local state to clear.
+  void expireSession() {
+    emit(const SessionState.unauthenticated());
+  }
 }

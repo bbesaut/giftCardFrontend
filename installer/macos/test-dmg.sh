@@ -31,7 +31,22 @@ check() {
 }
 
 # No -quiet: it would also swallow hdiutil's own error message on failure.
-hdiutil attach "${dmg}" -mountpoint "${mount_point}" -nobrowse -readonly
+#
+# Retried: right after build-dmg.sh's `hdiutil create`, attach intermittently fails on
+# GitHub's macOS runners with "Resource temporarily unavailable" - diskarbitrationd/the disk
+# image driver is transiently still busy from the create. Known CI flake, not a corrupt image.
+attach_attempts=5
+attempt=1
+until hdiutil attach "${dmg}" -mountpoint "${mount_point}" -nobrowse -readonly; do
+  if [ "${attempt}" -ge "${attach_attempts}" ]; then
+    echo "hdiutil attach failed after ${attach_attempts} attempts" >&2
+    exit 1
+  fi
+  wait_seconds=$((attempt * 2))
+  echo "hdiutil attach failed (attempt ${attempt}/${attach_attempts}), retrying in ${wait_seconds}s..." >&2
+  sleep "${wait_seconds}"
+  attempt=$((attempt + 1))
+done
 
 check "app bundle is present" test -d "${mount_point}/${app_name}.app"
 check "app executable is present" test -x "${mount_point}/${app_name}.app/Contents/MacOS/gift_card_front"
